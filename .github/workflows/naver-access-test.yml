@@ -1,0 +1,68 @@
+name: 네이버 증권 접속 테스트
+
+# Actions 탭에서 수동으로만 실행한다. API 키를 쓰지 않고, 아무것도 저장하지 않는다.
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: 실행 서버 국가
+        run: curl -sS -m 10 https://ipinfo.io/country || echo "확인 실패"
+
+      - name: 네이버 증권 호출
+        run: |
+          cat > test.py <<'PY'
+          import json, sys, time, urllib.error, urllib.request
+          from datetime import datetime, timedelta
+
+          M = "https://m.stock.naver.com/api/"
+          A = "https://api.stock.naver.com/"
+          end = datetime.now()
+          span = f"startDateTime={end - timedelta(days=14):%Y%m%d}0000&endDateTime={end:%Y%m%d}0000"
+
+          TESTS = [
+              ("COL-001 국내 지수", M + "index/KOSPI/price?pageSize=5&page=1"),
+              ("COL-001 미국 지수", A + "chart/foreign/index/.INX/day?" + span),
+              ("COL-002 ETF", A + "chart/foreign/item/SPY/day?" + span),
+              ("COL-003 국내 종목 가격", M + "stock/005930/price?pageSize=5&page=1"),
+              ("COL-004 미국 종목 가격", A + "chart/foreign/item/AAPL.O/day?" + span),
+              ("COL-005 국내 업종", M + "stocks/industry"),
+              ("COL-008 미국 시총 상위", A + "stock/nation/USA/marketValue?pageSize=100&page=1"),
+          ]
+          # 연속 호출 시 차단되는지 확인: 코스피 시총 목록 25페이지
+          TESTS += [
+              (f"COL-003 코스피 시총 {p}페이지", M + f"stocks/marketValue/KOSPI?pageSize=100&page={p}")
+              for p in range(1, 26)
+          ]
+
+          def count(data):
+              if isinstance(data, list):
+                  return len(data)
+              return max((len(v) for v in data.values() if isinstance(v, list)), default=0)
+
+          failed = 0
+          for name, url in TESTS:
+              try:
+                  req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+                  with urllib.request.urlopen(req, timeout=20) as res:
+                      n = count(json.load(res))
+                      status = res.status
+                  ok = n > 0
+                  detail = f"HTTP {status}, {n}건"
+              except urllib.error.HTTPError as e:
+                  ok, detail = False, f"HTTP {e.code}"
+              except Exception as e:
+                  ok, detail = False, f"{type(e).__name__}: {e}"
+              failed += not ok
+              print("성공" if ok else "실패", "|", name, "|", detail, flush=True)
+              time.sleep(0.3)
+
+          print(f"\n전체 {len(TESTS)}건 중 실패 {failed}건")
+          sys.exit(1 if failed else 0)
+          PY
+          python3 test.py
