@@ -4,3 +4,7 @@
 .DS_Store
 .venv/
 __pycache__/
+node_modules/
+.next/
+next-env.d.ts
+*.tsbuildinfo
