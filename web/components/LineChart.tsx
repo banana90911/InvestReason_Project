@@ -11,7 +11,7 @@ type Props = {
   series: ChartSeries[];
   digits: number;
   unit: string;
-  zeroLine?: boolean;
+  baseline?: number; // 기준선을 그릴 값
 };
 
 const HEIGHT = 170;
@@ -58,7 +58,7 @@ function nearest(points: Point[], time: number) {
 }
 
 /** 선 그래프. 첫 번째 선을 기준으로 마우스나 화살표 키로 날짜별 값을 읽는다. */
-export default function LineChart({ label, series, digits, unit, zeroLine }: Props) {
+export default function LineChart({ label, series, digits, unit, baseline }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(460);
   const [selected, setSelected] = useState<number | null>(null);
@@ -74,8 +74,8 @@ export default function LineChart({ label, series, digits, unit, zeroLine }: Pro
   const endTime = Date.parse(main[main.length - 1][0]);
 
   const values = series.flatMap((item) => item.points.map((point) => point[1]));
-  if (zeroLine) {
-    values.push(0);
+  if (baseline !== undefined) {
+    values.push(baseline);
   }
   let min = values.reduce((a, b) => Math.min(a, b));
   let max = values.reduce((a, b) => Math.max(a, b));
@@ -195,7 +195,9 @@ export default function LineChart({ label, series, digits, unit, zeroLine }: Pro
             </text>
           </g>
         ))}
-        {zeroLine && <line x1={LEFT} x2={width - RIGHT} y1={y(0)} y2={y(0)} className="zero" />}
+        {baseline !== undefined && (
+          <line x1={LEFT} x2={width - RIGHT} y1={y(baseline)} y2={y(baseline)} className="baseline" />
+        )}
         {dateTicks.map((time, i) => (
           <text key={time} x={x(time)} y={HEIGHT - 5} textAnchor={DATE_ANCHORS[i]}>
             {dateLabel(time)}

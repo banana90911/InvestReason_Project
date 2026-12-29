@@ -1,5 +1,5 @@
 """
-description:    시장 지표를 수집해 DB에 저장
+description:    시장 지표와 섹터 가격을 수집해 DB에 저장
 author:         siheon jung
 created date:   2026-12-28
 """
@@ -118,10 +118,13 @@ def fetch_naver_korea(code, start):
 
 def fetch_data_go_kr(code, frequency, start):
     """
-    공공데이터포털에서 VKOSPI 받기
+    공공데이터포털에서 VKOSPI와 KRX 섹터 지수 받기
     """
+    endpoint = "getDerivationProductMarketIndex_V3"  # VKOSPI는 파생상품 지수로 분류된다
+    if code.startswith("KRX "):
+        endpoint = "getStockMarketIndex_V3"
     data = get(
-        "https://apis.data.go.kr/1160100/GetMarketIndexInfoService_V3/getDerivationProductMarketIndex_V3",
+        f"https://apis.data.go.kr/1160100/GetMarketIndexInfoService_V3/{endpoint}",
         serviceKey=os.environ["FSC_API_KEY"],
         resultType="json",
         numOfRows=5000,
@@ -192,17 +195,33 @@ def start_date(frequency, full):
     return date.today() - timedelta(days=365)
 
 
+def is_split(cur, indicator_id, rows):
+    """
+    ETF가 분할됐는지 확인 (분할되면 과거 가격도 바뀌어 DB에 저장된 값과 크게 달라진다)
+    """
+    day, value = min(rows)
+    cur.execute(
+        "select value from indicator_values where indicator_id = %s and date = %s",
+        (indicator_id, day),
+    )
+    saved = cur.fetchone()
+    if saved is None:
+        return False
+    return abs(value / saved[0] - 1) > 0.1
+
+
 def save_indicators(cur):
     """
     지표 목록 저장 (이미 있으면 갱신)
     """
     cur.executemany(
         """
-        insert into indicators (id, name, country, unit, frequency, source, source_code)
-        values (%s, %s, %s, %s, %s, %s, %s)
+        insert into indicators (id, name, country, category, unit, frequency, source, source_code)
+        values (%s, %s, %s, %s, %s, %s, %s, %s)
         on conflict (id) do update set
             name = excluded.name,
             country = excluded.country,
+            category = excluded.category,
             unit = excluded.unit,
             frequency = excluded.frequency,
             source = excluded.source,
@@ -255,11 +274,13 @@ def main():
     failed = 0
     with connect() as conn, conn.cursor() as cur:
         save_indicators(cur)
-        for indicator_id, name, country, unit, frequency, source, source_code in INDICATORS:
+        for indicator_id, name, country, category, unit, frequency, source, source_code in INDICATORS:
             try:
                 rows = FETCH[source](source_code, frequency, start_date(frequency, full))
                 if not rows:
                     raise RuntimeError("받은 데이터가 없음")
+                if unit == "달러" and is_split(cur, indicator_id, rows):
+                    rows = FETCH[source](source_code, frequency, oldest_date())
             except Exception as e:  # 지표 하나가 실패해도 나머지는 계속한다
                 failed += 1
                 print(f"실패 | {indicator_id} | {type(e).__name__}: {redact(str(e))}")

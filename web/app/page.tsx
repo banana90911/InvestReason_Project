@@ -63,7 +63,7 @@ export default async function MarketPage({ searchParams }: { searchParams: Promi
         </nav>
       </div>
 
-      <Section number={1} title="시장은 지금 어디에 있나">
+      <Section number={1} title="주요 지수와 시장 폭">
         {INDEXES.map((index) => (
           <ChartCard
             key={index.id}
@@ -88,7 +88,7 @@ export default async function MarketPage({ searchParams }: { searchParams: Promi
         />
       </Section>
 
-      <Section number={2} title="돈의 값은 어떤가">
+      <Section number={2} title="금리">
         <ChartCard
           name="미국 단기 금리"
           description="국채 2년, 시장이 예상하는 금리"
@@ -129,7 +129,7 @@ export default async function MarketPage({ searchParams }: { searchParams: Promi
         />
       </Section>
 
-      <Section number={3} title="시장에 돈이 얼마나 도는가">
+      <Section number={3} title="유동성">
         <ChartCard
           name="미국 순유동성"
           description="연준 총자산 − 재무부 계좌 − 역레포"
@@ -140,7 +140,7 @@ export default async function MarketPage({ searchParams }: { searchParams: Promi
         />
       </Section>
 
-      <Section number={4} title="사람들은 얼마나 불안해하는가">
+      <Section number={4} title="공포와 신용">
         <ChartCard
           name="VIX"
           description="미국 공포 지수"
@@ -179,14 +179,14 @@ export default async function MarketPage({ searchParams }: { searchParams: Promi
         />
       </Section>
 
-      <Section number={5} title="경기와 물가는 어떤가">
+      <Section number={5} title="경기와 물가">
         <ChartCard
           name="미국 장단기 금리차"
           description="국채 10년 − 2년"
           series={[{ name: "10년 − 2년", points: series.us_yield_curve }]}
           digits={2}
           unit="%p"
-          zeroLine
+          baseline={0}
           insight={yieldCurveInsight(series.us_yield_curve, "2년")}
         />
         <ChartCard
@@ -195,7 +195,7 @@ export default async function MarketPage({ searchParams }: { searchParams: Promi
           series={[{ name: "10년 − 3년", points: series.kr_yield_curve }]}
           digits={2}
           unit="%p"
-          zeroLine
+          baseline={0}
           insight={yieldCurveInsight(series.kr_yield_curve, "3년")}
         />
         <ChartCard
@@ -216,7 +216,7 @@ export default async function MarketPage({ searchParams }: { searchParams: Promi
         />
       </Section>
 
-      <Section number={6} title="지금 가격은 비싼가">
+      <Section number={6} title="주가 수준">
         <ChartCard
           name="미국 CAPE"
           description="주가 ÷ 10년 평균 이익, 항상 전체 기간"
@@ -231,7 +231,7 @@ export default async function MarketPage({ searchParams }: { searchParams: Promi
         />
       </Section>
 
-      <Section number={7} title="한국에만 있는 변수">
+      <Section number={7} title="환율과 외국인 수급">
         <ChartCard
           name="원/달러 환율"
           description="1달러의 원화 가격, 오르면 원화 약세"
@@ -246,7 +246,7 @@ export default async function MarketPage({ searchParams }: { searchParams: Promi
           series={[{ name: "20거래일 합계", points: series.kr_foreign_net_kospi_20d }]}
           digits={1}
           unit="조 원"
-          zeroLine
+          baseline={0}
           insight={foreignInsight(series.kr_foreign_net_kospi_20d)}
         />
       </Section>

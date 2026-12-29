@@ -130,5 +130,6 @@
 | 수집 항목 | 엔드포인트 | 식별자 | 확인 |
 | --- | --- | --- | --- |
 | [COL-010](./3_data_collection.md#2-수집-항목) | `getDerivationProductMarketIndex_V3?serviceKey={키}&resultType=json&numOfRows={N}&pageNo={P}&idxNm={지수명}` | `코스피 200 변동성지수` (VKOSPI) | 실호출 |
+| [COL-015](./3_data_collection.md#2-수집-항목) | `getStockMarketIndex_V3?serviceKey={키}&resultType=json&numOfRows={N}&pageNo={P}&idxNm={지수명}` | `KRX 반도체` 등 16개 ([목록](./5_database.md#24-섹터-한국-sector)) | 실호출 |
 
 날짜는 `basDt`, 값은 `clpr`(종가). 2020-01-02부터 제공. 

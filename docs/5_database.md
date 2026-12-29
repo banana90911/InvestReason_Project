@@ -2,7 +2,7 @@
 
 [데이터 수집](./3_data_collection.md) 항목을 저장하는 구조. DB는 Supabase(PostgreSQL). 
 
-범위 : 시장 페이지.
+범위 : 시장, 섹터 페이지.
 
 ## 1. 테이블
 
@@ -15,6 +15,7 @@
 | `id` | text, PK | 지표 ID | `us_vix` |
 | `name` | text | 화면 표시 이름 | VIX |
 | `country` | text | `US`, `KR` | `US` |
+| `category` | text | `market` 시장, `sector` 섹터 | `market` |
 | `unit` | text | 저장 단위 | `pt` |
 | `frequency` | text | `D` 일, `W` 주, `M` 월 | `D` |
 | `source` | text | 수집 소스 | `FRED` |
@@ -33,7 +34,7 @@
 
 ## 2. indicators에 넣을 지표
 
-### 2.1. 미국
+### 2.1. 시장: 미국 (`market`)
 
 | ID | 이름 | 저장 단위 | 주기 | 소스 | source_code | 데이터 번호 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -53,7 +54,7 @@
 | `us_core_cpi` | 근원 CPI | 지수 | M | FRED | `CPILFESL` | DATA-010 |
 | `us_cape` | CAPE | 배 | M | Shiller | `CAPE` | DATA-011 |
 
-### 2.2. 한국
+### 2.2. 시장: 한국 (`market`)
 
 | ID | 이름 | 저장 단위 | 주기 | 소스 | source_code | 데이터 번호 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -68,3 +69,46 @@
 | `kr_foreign_net_kospi` | 외국인 순매수 (코스피) | 억 원 | D | ECOS | `802Y001/0030000` | DATA-013 |
 | `kr_foreign_net_kosdaq` | 외국인 순매수 (코스닥) | 억 원 | D | ECOS | `802Y001/0113000` | DATA-013 |
 | `kr_vkospi` | VKOSPI | pt | D | 공공데이터포털 | `코스피 200 변동성지수` | DATA-007 |
+
+### 2.3. 섹터: 미국 (`sector`)
+
+섹터 ETF 11개의 종가. 비교할 시장은 `us_spy`.
+
+| ID | 이름 | 저장 단위 | 주기 | 소스 | source_code | 데이터 번호 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `us_sector_technology` | 기술 | 달러 | D | 네이버 증권 | `XLK` | DATA-014, DATA-015 |
+| `us_sector_financials` | 금융 | 달러 | D | 네이버 증권 | `XLF` | DATA-014, DATA-015 |
+| `us_sector_health_care` | 헬스케어 | 달러 | D | 네이버 증권 | `XLV` | DATA-014, DATA-015 |
+| `us_sector_consumer_discretionary` | 경기소비재 | 달러 | D | 네이버 증권 | `XLY` | DATA-014, DATA-015 |
+| `us_sector_communication` | 커뮤니케이션 | 달러 | D | 네이버 증권 | `XLC` | DATA-014, DATA-015 |
+| `us_sector_industrials` | 산업재 | 달러 | D | 네이버 증권 | `XLI` | DATA-014, DATA-015 |
+| `us_sector_consumer_staples` | 필수소비재 | 달러 | D | 네이버 증권 | `XLP` | DATA-014, DATA-015 |
+| `us_sector_energy` | 에너지 | 달러 | D | 네이버 증권 | `XLE` | DATA-014, DATA-015 |
+| `us_sector_utilities` | 유틸리티 | 달러 | D | 네이버 증권 | `XLU` | DATA-014, DATA-015 |
+| `us_sector_real_estate` | 부동산 | 달러 | D | 네이버 증권 | `XLRE.K` | DATA-014, DATA-015 |
+| `us_sector_materials` | 소재 | 달러 | D | 네이버 증권 | `XLB` | DATA-014, DATA-015 |
+
+커뮤니케이션(`XLC`)은 2018-06-19부터 있다.
+
+### 2.4. 섹터: 한국 (`sector`)
+
+KRX 섹터 지수 16개의 종가. 비교할 시장은 `kr_kospi`. 2020-01-02부터 있다.
+
+| ID | 이름 | 저장 단위 | 주기 | 소스 | source_code | 데이터 번호 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `kr_sector_semiconductor` | 반도체 | pt | D | 공공데이터포털 | `KRX 반도체` | DATA-014, DATA-015 |
+| `kr_sector_technology` | 정보기술 | pt | D | 공공데이터포털 | `KRX 정보기술` | DATA-014, DATA-015 |
+| `kr_sector_auto` | 자동차 | pt | D | 공공데이터포털 | `KRX 자동차` | DATA-014, DATA-015 |
+| `kr_sector_banks` | 은행 | pt | D | 공공데이터포털 | `KRX 은행` | DATA-014, DATA-015 |
+| `kr_sector_securities` | 증권 | pt | D | 공공데이터포털 | `KRX 증권` | DATA-014, DATA-015 |
+| `kr_sector_insurance` | 보험 | pt | D | 공공데이터포털 | `KRX 보험` | DATA-014, DATA-015 |
+| `kr_sector_health_care` | 헬스케어 | pt | D | 공공데이터포털 | `KRX 헬스케어` | DATA-014, DATA-015 |
+| `kr_sector_machinery` | 기계장비 | pt | D | 공공데이터포털 | `KRX 기계장비` | DATA-014, DATA-015 |
+| `kr_sector_construction` | 건설 | pt | D | 공공데이터포털 | `KRX 건설` | DATA-014, DATA-015 |
+| `kr_sector_steel` | 철강 | pt | D | 공공데이터포털 | `KRX 철강` | DATA-014, DATA-015 |
+| `kr_sector_energy_chemicals` | 에너지화학 | pt | D | 공공데이터포털 | `KRX 에너지화학` | DATA-014, DATA-015 |
+| `kr_sector_transportation` | 운송 | pt | D | 공공데이터포털 | `KRX 운송` | DATA-014, DATA-015 |
+| `kr_sector_utilities` | 유틸리티 | pt | D | 공공데이터포털 | `KRX 유틸리티` | DATA-014, DATA-015 |
+| `kr_sector_telecom` | 방송통신 | pt | D | 공공데이터포털 | `KRX 방송통신` | DATA-014, DATA-015 |
+| `kr_sector_consumer_discretionary` | 경기소비재 | pt | D | 공공데이터포털 | `KRX 경기소비재` | DATA-014, DATA-015 |
+| `kr_sector_consumer_staples` | 필수소비재 | pt | D | 공공데이터포털 | `KRX 필수소비재` | DATA-014, DATA-015 |

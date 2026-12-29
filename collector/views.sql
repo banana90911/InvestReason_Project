@@ -146,7 +146,68 @@ from calculated
 where days = 20;
 
 
+-- 섹터 상대강도: 섹터 가격 ÷ 시장 가격 (미국은 SPY, 한국은 KOSPI)
+-- 오르면 섹터가 시장보다 잘하는 중. 값의 크기는 의미가 없고 방향만 본다.
+create or replace view sector_strength with (security_invoker = true) as
+select
+  sector.id as sector_id,
+  sector.country,
+  price.date,
+  price.value as sector_price,
+  market.value as market_price,
+  round(price.value / market.value, 6) as value
+from indicators sector
+join indicator_values price on price.indicator_id = sector.id
+join indicator_values market
+  on market.date = price.date
+  and market.indicator_id = case sector.country when 'US' then 'us_spy' else 'kr_kospi' end
+where sector.category = 'sector';
+
+
+-- 섹터 기간 수익률(%): 최신 종가를 1, 3, 6, 12개월 전 종가와 비교 (배당 제외)
+-- 그날이 휴장일이면 직전 거래일과 비교한다.
+--   excess_pct  섹터 수익률 - 시장 수익률(%p). 양수면 시장보다 잘한 것
+--   rank        같은 나라, 같은 기간 안에서의 수익률 순위
+create or replace view sector_returns with (security_invoker = true) as
+with latest as (
+  select distinct on (sector_id) *
+  from sector_strength
+  order by sector_id, date desc
+),
+calculated as (
+  select
+    latest.sector_id,
+    latest.country,
+    periods.months,
+    past.date as start_date,
+    latest.date,
+    (latest.sector_price / past.sector_price - 1) * 100 as return_pct,
+    (latest.market_price / past.market_price - 1) * 100 as market_return_pct
+  from latest
+  cross join (values (1), (3), (6), (12)) as periods (months)
+  cross join lateral (
+    select date, sector_price, market_price
+    from sector_strength
+    where sector_id = latest.sector_id
+      and date <= latest.date - make_interval(months => periods.months)
+    order by date desc
+    limit 1
+  ) past
+)
+select
+  sector_id,
+  country,
+  months,
+  start_date,
+  date,
+  round(return_pct, 2) as return_pct,
+  round(market_return_pct, 2) as market_return_pct,
+  round(return_pct - market_return_pct, 2) as excess_pct,
+  rank() over (partition by country, months order by return_pct desc) as rank
+from calculated;
+
+
 grant select on
   index_trend, equal_weight_ratio, rate_spreads, net_liquidity, core_inflation, percentiles,
-  foreign_net_20d
+  foreign_net_20d, sector_strength, sector_returns
 to anon, authenticated;

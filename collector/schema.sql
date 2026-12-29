@@ -2,6 +2,7 @@ create table indicators (
   id          text primary key,
   name        text not null,
   country     text not null check (country in ('US', 'KR')),
+  category    text not null check (category in ('market', 'sector')),
   unit        text not null,
   frequency   text not null check (frequency in ('D', 'W', 'M')),
   source      text not null,

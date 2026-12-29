@@ -19,7 +19,8 @@ type SeriesRow = { id: string; date: string; value: string };
 const SERIES_SQL = `
   select id, date::text, value from (
     select indicator_id as id, date, value from indicator_values
-    where indicator_id not in ('us_fed_assets', 'us_tga', 'us_reverse_repo', 'us_core_cpi', 'kr_core_cpi',
+    where indicator_id in (select id from indicators where category = 'market')
+      and indicator_id not in ('us_fed_assets', 'us_tga', 'us_reverse_repo', 'us_core_cpi', 'kr_core_cpi',
                                'kr_foreign_net_kospi', 'kr_foreign_net_kosdaq')
     union all select indicator_id || '_ma200', date, ma200 from index_trend
     union all select 'us_equal_weight_ratio', date, value from equal_weight_ratio

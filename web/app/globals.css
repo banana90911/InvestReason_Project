@@ -10,6 +10,8 @@
   --function: #b84900; /* 함수 */
   --number: #881451; /* 숫자 */
   --string: #7647d0; /* 문자열 */
+  --up: #d92d20; /* 상승 */
+  --down: #1a5fb4; /* 하락 */
   --series-1: #1a5fb4;
   --series-2: #c14d00;
   --font: Menlo, Monaco, Consolas, "Apple SD Gothic Neo", "Malgun Gothic", monospace;
@@ -52,6 +54,10 @@ summary {
 
 .number {
   color: var(--number);
+}
+
+.name {
+  color: var(--name);
 }
 
 .comment {
@@ -279,7 +285,7 @@ section h2 {
   stroke: #ededed;
 }
 
-.zero,
+.baseline,
 .crosshair {
   stroke: #a8a8a8;
 }
@@ -365,6 +371,60 @@ td {
 td {
   color: var(--number);
   text-align: right;
+}
+
+/* 섹터 수익률 표 */
+.returns {
+  margin: 0;
+  table-layout: fixed;
+}
+
+.returns th,
+.returns td {
+  padding: 5px 10px;
+  color: var(--text);
+  border: 2px solid var(--surface);
+}
+
+.returns thead th {
+  color: var(--muted);
+}
+
+.returns thead th:not(:first-child) {
+  text-align: right;
+}
+
+.returns .market {
+  font-weight: 700;
+}
+
+.returns tbody th {
+  color: var(--name);
+  font-weight: inherit;
+}
+
+/* 섹터 이름을 누르면 상세가 열린다 */
+.sector {
+  margin-bottom: 6px;
+  color: var(--text);
+  font-size: 13px;
+}
+
+.sector > summary {
+  width: auto;
+  padding: 8px 16px;
+  color: var(--name);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.sector > summary:hover {
+  border-color: var(--name);
+}
+
+.sector > .card {
+  margin-top: 6px;
 }
 
 .empty {

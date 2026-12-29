@@ -1,8 +1,9 @@
 import type { IndexTrend, Percentile, Point } from "./market";
+import type { SectorReturn } from "./sectors";
 
 /**
  * 그래프 아래에 보여줄 설명.
- * fact는 데이터 그대로의 사실, meaning은 해석이다. `백틱`으로 감싼 부분은 숫자 색으로 표시된다.
+ * fact는 데이터 그대로의 사실, meaning은 해석이다. `백틱`으로 감싼 부분은 숫자 색, *별표*로 감싼 부분은 이름 색으로 표시된다.
  */
 export type Insight = { fact: string; meaning: string };
 
@@ -12,7 +13,7 @@ export function format(value: number, digits: number) {
 }
 
 /** 양수에 +를 붙인다 */
-function signed(value: number, digits: number) {
+export function signed(value: number, digits: number) {
   const text = format(value, digits);
   if (value > 0) {
     return "+" + text;
@@ -201,5 +202,46 @@ export function foreignInsight(points: Point[]): Insight {
   return {
     fact: `최근 20거래일 동안 \`${format(total, 1)}조 원\`을 순매수했습니다.`,
     meaning: "외국인 자금이 들어오는 중입니다.",
+  };
+}
+
+/** 섹터 전체: 12개월 상위 3개가 최근 3개월에도 상위 3개인지 */
+export function leadershipInsight(returns: SectorReturn[]): Insight {
+  const recent = returns.filter((item) => item.months === 3);
+  const leaders = returns.filter((item) => item.months === 12 && item.rank <= 3);
+  const kept = leaders.filter((leader) => recent.some((item) => item.id === leader.id && item.rank <= 3));
+
+  let meaning = "주도 섹터가 일부만 유지되고 있습니다.";
+  if (kept.length >= 2) {
+    meaning = "기존 주도 섹터가 이어지는 편입니다.";
+  } else if (kept.length === 0) {
+    meaning = "주도 섹터가 바뀌는 중일 수 있습니다. 일시적인 흐름일 수도 있어 실적이 함께 좋아지는지 확인합니다.";
+  }
+  const leaderNames = leaders.map((item) => `*${item.name}*`).join(", ");
+  const recentNames = recent.slice(0, 3).map((item) => `*${item.name}*`).join(", ");
+  return {
+    fact: `12개월 상위 3개는 ${leaderNames}이고, 최근 3개월 상위 3개는 ${recentNames}입니다. 두 기간 모두 상위 3개에 든 섹터는 \`${kept.length}개\`입니다.`,
+    meaning,
+  };
+}
+
+/** 시장 대비 성과를 "`3.2%p` 높고"처럼 쓴다 */
+function versusMarket(excess: number, higher: string, lower: string) {
+  return `\`${format(Math.abs(excess), 1)}%p\` ${excess >= 0 ? higher : lower}`;
+}
+
+/** 섹터 하나: 시장 대비 성과가 3개월과 12개월에 같은 방향인지 */
+export function sectorInsight(recent: SectorReturn, year: SectorReturn): Insight {
+  let meaning = "계속 시장보다 약합니다. 돈이 다른 섹터로 가 있는 상태일 수 있습니다.";
+  if (recent.excess >= 0 && year.excess >= 0) {
+    meaning = "시장보다 강한 흐름이 이어지고 있습니다. 실적이나 정책 같은 이유가 있는지 찾아볼 만합니다.";
+  } else if (recent.excess >= 0) {
+    meaning = "1년으로는 시장보다 약했지만 최근 3개월은 시장보다 나았습니다. 일시적인 흐름인지 확인이 필요합니다.";
+  } else if (year.excess >= 0) {
+    meaning = "1년으로는 시장보다 강했지만 최근 약해졌습니다. 식어가는 중일 수 있습니다.";
+  }
+  return {
+    fact: `수익률이 시장보다 3개월은 ${versusMarket(recent.excess, "높고", "낮고")}, 12개월은 ${versusMarket(year.excess, "높습니다", "낮습니다")}.`,
+    meaning,
   };
 }
