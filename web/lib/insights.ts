@@ -262,25 +262,53 @@ export function stockInsight(points: Point[]): Insight {
   };
 }
 
-/** 연간 재무 비율: 최근 연도를 그 전 5개 연도의 평균과 비교 */
+/** 연간 재무 지표: 최근 연도를 그 전 5개 연도의 평균과 비교 (gap 이상 차이 나야 변화로 본다) */
 export function yearlyInsight(
   points: Point[],
-  texts: { negative: string; higher: string; similar: string; lower: string },
+  texts: { negative?: string; higher: string; similar: string; lower: string },
+  { digits, unit, gap }: { digits: number; unit: string; gap: number },
 ): Insight {
   const [date, value] = last(points);
   const before = points.slice(-6, -1);
   const average = before.reduce((sum, point) => sum + point[1], 0) / before.length;
 
   let meaning = texts.similar;
-  if (value < 0) {
+  if (value < 0 && texts.negative) {
     meaning = texts.negative;
-  } else if (value - average >= 1) {
+  } else if (value - average >= gap) {
     meaning = texts.higher;
-  } else if (value - average <= -1) {
+  } else if (value - average <= -gap) {
     meaning = texts.lower;
   }
   return {
-    fact: `${date.slice(0, 4)}년은 \`${format(value, 1)}%\`이고, 그 전 ${before.length}개 연도의 평균은 \`${format(average, 1)}%\`입니다.`,
+    fact: `${date.slice(0, 4)}년은 \`${format(value, digits)}${unit}\`이고, 그 전 ${before.length}개 연도의 평균은 \`${format(average, digits)}${unit}\`입니다.`,
+    meaning,
+  };
+}
+
+/** PER, PBR: 현재 값(마지막)을 과거 연도 말 평균과 비교. 적자(음수)인 해는 평균에서 뺀다 */
+export function valuationInsight(name: string, values: number[], texts: { higher: string; lower: string }): Insight {
+  const now = values[values.length - 1];
+  const past = values.slice(0, -1).filter((value) => value > 0);
+  if (now < 0) {
+    return {
+      fact: `최근 1년 이익이 적자라 ${name}을 계산할 수 없습니다.`,
+      meaning: "이익으로는 주가가 비싼지 판단하기 어렵습니다. 언제 흑자로 돌아설지가 중요합니다.",
+    };
+  }
+  if (Number.isNaN(now) || past.length < 2) {
+    return { fact: `${name}을 비교할 값이 부족합니다.`, meaning: "과거보다 비싼지 판단하기 어렵습니다." };
+  }
+
+  const average = past.reduce((sum, value) => sum + value, 0) / past.length;
+  let meaning = "과거와 비슷한 수준입니다.";
+  if (now >= average * 1.1) {
+    meaning = texts.higher;
+  } else if (now <= average * 0.9) {
+    meaning = texts.lower;
+  }
+  return {
+    fact: `현재 ${name}은 \`${format(now, 1)}배\`이고, 과거 ${past.length}개 연도 말 평균은 \`${format(average, 1)}배\`입니다.`,
     meaning,
   };
 }

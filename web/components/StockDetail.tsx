@@ -1,7 +1,8 @@
 import { signed, stockInsight } from "@/lib/insights";
 import { getStock } from "@/lib/stocks";
 import ChartCard from "./ChartCard";
-import Profitability from "./Profitability";
+import Financials from "./Financials";
+import ValuationTable from "./ValuationTable";
 
 /** 종목 상세 정보 */
 export default async function StockDetail({ priceCode }: { priceCode: string }) {
@@ -36,7 +37,8 @@ export default async function StockDetail({ priceCode }: { priceCode: string }) 
           />
         )}
       </section>
-      <Profitability stockId={stock.id} />
+      <Financials stockId={stock.id} />
+      {stock.valuation && <ValuationTable valuation={stock.valuation} />}
     </>
   );
 }

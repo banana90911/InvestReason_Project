@@ -373,7 +373,7 @@ td {
   text-align: right;
 }
 
-/* 섹터 수익률 표 */
+/* 섹터 수익률 표, 주가 수준 표 */
 .returns {
   margin: 0;
   table-layout: fixed;

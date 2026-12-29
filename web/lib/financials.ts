@@ -3,12 +3,17 @@ import type { Point } from "./market";
 
 type Row = { sj_div: string; account_id: string; account_nm: string; thstrm_amount: string; frmtrm_amount: string };
 
-/** 재무제표 항목 [표, 표준 코드, 이름]. 코드를 비워둔 회사는 이름이 똑같을 때만 사용한다. */
+/** 재무제표 항목 [표, 표준 코드, 이름]. 코드를 비워두거나 잘못 적은 회사는 이름이 똑같은 항목을 쓴다. */
 const ITEMS = {
   revenue: [["IS", "CIS"], "Revenue", ["매출액", "영업수익"]],
   grossProfit: [["IS", "CIS"], "GrossProfit", ["매출총이익"]],
   operatingIncome: [["IS", "CIS"], "OperatingIncomeLoss", ["영업이익", "영업이익(손실)"]],
   operatingCash: [["CF"], "CashFlowsFromUsedInOperatingActivities", ["영업활동현금흐름", "영업활동으로인한현금흐름"]],
+  netIncome: [["IS", "CIS"], "ProfitLoss", ["당기순이익", "당기순이익(손실)", "연결당기순이익"]],
+  liabilities: [["BS"], "Liabilities", ["부채총계"]],
+  equity: [["BS"], "Equity", ["자본총계"]],
+  currentAssets: [["BS"], "CurrentAssets", ["유동자산"]],
+  cash: [["BS"], "CashAndCashEquivalents", ["현금및현금성자산"]],
   investment: [["CF"], "PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities", ["유형자산의취득"]],
 } as const satisfies Record<string, [string[], string, string[]]>;
 
@@ -35,18 +40,18 @@ async function getReport(companyNumber: string, year: number, scope = "CFS"): Pr
   return data.list;
 }
 
-/** 재무제표에서 항목 하나 찾기 */
+/** 재무제표에서 항목 하나의 금액 찾기 (당기와 전기). 없으면 NaN */
 function find(rows: Row[], item: keyof typeof ITEMS) {
   const [tables, code, names]: readonly [readonly string[], string, readonly string[]] = ITEMS[item];
   const candidates = rows.filter((row) => tables.includes(row.sj_div) && row.thstrm_amount);
-  return (
+  const found =
     candidates.find((row) => row.account_id.split("_")[1] === code) ??
-    candidates.find((row) => row.account_id.startsWith("-") && names.includes(row.account_nm.replaceAll(" ", "")))
-  );
+    candidates.find((row) => names.includes(row.account_nm.replaceAll(" ", "")));
+  return { now: Number(found?.thstrm_amount), before: Number(found?.frmtrm_amount) };
 }
 
-/** 한국 종목의 최근 10년 성장성과 수익성(%). 회사 번호가 없으면 null */
-export async function getProfitability(stockId: string) {
+/** 한국 종목의 최근 10년 재무 지표. 비율은 %, 현금은 원. 회사 번호가 없으면 null */
+export async function getFinancials(stockId: string) {
   const [company] = await query<{ company_number: string }>(
     "select company_number from company_numbers where stock_id = $1",
     [stockId],
@@ -59,36 +64,60 @@ export async function getProfitability(stockId: string) {
   const years = Array.from({ length: 10 }, (_, i) => lastYear - 9 + i);
   const reports = await Promise.all(years.map((year) => getReport(company.company_number, year)));
 
-  const growth: Point[] = [];
-  const grossMargin: Point[] = [];
-  const operatingMargin: Point[] = [];
-  const cashMargin: Point[] = [];
+  const series: Record<string, Point[]> = {
+    growth: [],
+    grossMargin: [],
+    operatingMargin: [],
+    cashMargin: [],
+    debtRatio: [],
+    cashConversion: [],
+    cash: [],
+  };
+  let latest = ""; // 가장 최근 재무제표의 날짜
+  let latestEquity = 0;
+
   reports.forEach((rows, i) => {
-    const date = `${years[i]}-12-31`;
-    const revenueRow = find(rows, "revenue");
-    const revenue = Number(revenueRow?.thstrm_amount);
-    const before = Number(revenueRow?.frmtrm_amount);
-    const grossProfit = find(rows, "grossProfit");
-    const operatingIncome = find(rows, "operatingIncome");
-    const operatingCash = find(rows, "operatingCash");
-    const investment = find(rows, "investment");
-    if (!(revenue > 0)) {
+    if (rows.length === 0) {
       return;
     }
-    if (before > 0) {
-      growth.push([date, (revenue / before - 1) * 100]);
+    latest = `${years[i]}-12-31`;
+    const add = (name: string, value: number) => {
+      if (!Number.isFinite(value)) {
+        return;
+      }
+      // 중간에 빈 해가 있으면 그 이후만 보여준다
+      if (series[name].at(-1)?.[0] !== `${years[i] - 1}-12-31`) {
+        series[name] = [];
+      }
+      series[name].push([latest, value]);
+    };
+
+    const revenue = find(rows, "revenue");
+    add("growth", (revenue.now / revenue.before - 1) * 100);
+
+    // 금융회사(유동자산 구분이 없음)는 빚과 현금의 의미가 달라 나머지를 계산하지 않는다
+    if (!(revenue.now > 0) || Number.isNaN(find(rows, "currentAssets").now)) {
+      return;
     }
-    if (grossProfit) {
-      grossMargin.push([date, (Number(grossProfit.thstrm_amount) / revenue) * 100]);
+    // 설비투자는 음수로 적는 회사도 있다
+    const freeCash = find(rows, "operatingCash").now - Math.abs(find(rows, "investment").now);
+    const netIncome = find(rows, "netIncome").now;
+    latestEquity = find(rows, "equity").now;
+
+    const grossProfit = find(rows, "grossProfit").now;
+    if (grossProfit !== revenue.now) {
+      // 매출을 매출총이익 코드로 잘못 적은 회사가 있다
+      add("grossMargin", (grossProfit / revenue.now) * 100);
     }
-    if (operatingIncome) {
-      operatingMargin.push([date, (Number(operatingIncome.thstrm_amount) / revenue) * 100]);
+    add("operatingMargin", (find(rows, "operatingIncome").now / revenue.now) * 100);
+    add("cashMargin", (freeCash / revenue.now) * 100);
+    add("cash", find(rows, "cash").now);
+    if (netIncome > 0) {
+      add("cashConversion", (freeCash / netIncome) * 100);
     }
-    if (operatingIncome && operatingCash && investment) {
-      // 설비투자는 음수로 적는 회사도 있다
-      const freeCash = Number(operatingCash.thstrm_amount) - Math.abs(Number(investment.thstrm_amount));
-      cashMargin.push([date, (freeCash / revenue) * 100]);
+    if (latestEquity > 0) {
+      add("debtRatio", (find(rows, "liabilities").now / latestEquity) * 100);
     }
   });
-  return { growth, grossMargin, operatingMargin, cashMargin };
+  return { series, latest, insolvent: latestEquity < 0 };
 }

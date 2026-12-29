@@ -85,7 +85,32 @@ export async function getIndustryStocks({ id, country }: Industry): Promise<Stoc
   );
 }
 
-/** 종목 상세: 현재가, 시가총액, 최근 10년 주가 */
+/** 연도 말과 현재의 PER, PBR(배). 음수는 적자, NaN은 값이 없음 */
+export type Valuation = { columns: string[]; per: number[]; pbr: number[] };
+
+type Info = { key: string; value: string };
+type Finance = {
+  trTitleList: { key: string; title: string; isConsensus: string }[];
+  rowList: { title: string; columns: Record<string, { value: string }> }[];
+};
+
+/** 네이버가 발표한 과거 PER, PBR과 현재 값을 합친다 (예상치는 뺀다) */
+function toValuation(finance: Finance, infos: Info[]): Valuation {
+  const toNumber = (text = "") => parseFloat(text.replaceAll(",", ""));
+  const now = (key: string) => toNumber(infos.find((item) => item.key === key)?.value);
+  const years = finance.trTitleList.filter((item) => item.isConsensus === "N");
+  const past = (title: string) => {
+    const row = finance.rowList.find((item) => item.title === title);
+    return years.map((year) => toNumber(row?.columns[year.key]?.value));
+  };
+  return {
+    columns: [...years.map((year) => `${year.title.slice(0, 4)}년 말`), "현재"],
+    per: [...past("PER"), now("EPS") < 0 ? -1 : now("PER")], // 적자면 현재 PER이 N/A로 온다
+    pbr: [...past("PBR"), now("PBR")],
+  };
+}
+
+/** 종목 상세: 현재가, 시가총액, 최근 10년 주가, 주가 수준 */
 export async function getStock(priceCode: string) {
   const code = encodeURIComponent(priceCode);
   const korean = /^\d/.test(priceCode); // 한국 종목코드만 숫자로 시작한다
@@ -95,13 +120,14 @@ export async function getStock(priceCode: string) {
   start.setFullYear(start.getFullYear() - 10);
   const chartUrl = `${WORLD}/chart/${korean ? "domestic" : "foreign"}/item/${code}/day`;
 
-  const [basic, totals, chart] = await Promise.all([
+  const [basic, totals, chart, annual] = await Promise.all([
     get(korean ? `${KOREA}/stock/${code}/basic` : `${WORLD}/stock/${code}/basic`),
     korean ? get(`${KOREA}/stock/${code}/integration`) : null,
     get(`${chartUrl}?startDateTime=${day(start)}&endDateTime=${day(today)}`),
+    korean ? get(`${KOREA}/stock/${code}/finance/annual`) : null, // 미국은 값이 정확하지 않아 쓰지 않는다
   ]);
 
-  const infos: { key: string; value: string }[] = korean ? totals.totalInfos : basic.stockItemTotalInfos;
+  const infos: Info[] = korean ? totals.totalInfos : basic.stockItemTotalInfos;
   const marketCap = infos.find((item) => item.key === "시총")!.value;
   const prices: Point[] = chart.map((item: { localDate: string; closePrice: number }) => [
     item.localDate.replace(/(\d{4})(\d{2})(\d{2})/, "$1-$2-$3"),
@@ -117,5 +143,6 @@ export async function getStock(priceCode: string) {
     change: Number(basic.fluctuationsRatio),
     marketCap: korean ? `${marketCap}원` : marketCap.replace("USD", "달러"),
     prices,
+    valuation: annual?.financeInfo ? toValuation(annual.financeInfo, infos) : null,
   };
 }
