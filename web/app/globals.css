@@ -427,6 +427,108 @@ td {
   margin-top: 6px;
 }
 
+/* 종목 검색 */
+.search {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.search:focus-within {
+  border-color: var(--name);
+}
+
+.search input,
+.search select {
+  min-width: 0;
+  padding: 10px 16px;
+  color: var(--text);
+  font: inherit;
+  background: none;
+  border: 0;
+  outline: none;
+}
+
+.search input {
+  flex-basis: 100%;
+}
+
+.search select {
+  width: 150px;
+  padding-right: 36px;
+  color: var(--name);
+  text-overflow: ellipsis;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%236f6f6f' stroke-width='1.5'%3E%3Cpath d='M1 1l4 4 4-4'/%3E%3C/svg%3E") no-repeat right 16px center;
+  appearance: none;
+  cursor: pointer;
+}
+
+.search select:focus-visible {
+  text-decoration: underline;
+}
+
+.search input::placeholder {
+  color: var(--muted);
+}
+
+.search ~ .comment {
+  margin-top: 16px;
+}
+
+.results {
+  max-height: 320px;
+  margin-top: 12px;
+  margin-bottom: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.results a {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 16px;
+  text-decoration: none;
+}
+
+.results a:hover,
+.results a[aria-current] {
+  background: var(--background);
+}
+
+.results a[aria-current] .name {
+  font-weight: 700;
+}
+
+.stock-info {
+  margin-bottom: 16px;
+}
+
+.stock-info dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 16px;
+}
+
+.stock-info dt {
+  color: var(--muted);
+}
+
+.up {
+  color: var(--up);
+}
+
+.down {
+  color: var(--down);
+}
+
 .empty {
   padding-top: 20vh;
   text-align: center;

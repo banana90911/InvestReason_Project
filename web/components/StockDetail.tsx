@@ -1,0 +1,42 @@
+import { signed, stockInsight } from "@/lib/insights";
+import { getStock } from "@/lib/stocks";
+import ChartCard from "./ChartCard";
+import Profitability from "./Profitability";
+
+/** 종목 상세 정보 */
+export default async function StockDetail({ priceCode }: { priceCode: string }) {
+  const stock = await getStock(priceCode);
+
+  return (
+    <>
+      <section>
+        <h2>{stock.name}</h2>
+        <article className="card stock-info">
+          <p className="comment">
+            # {stock.id} · {stock.market}
+          </p>
+          <dl>
+            <dt>현재가</dt>
+            <dd>
+              <span className="number">{stock.price}</span>
+              {stock.unit} <span className={stock.change < 0 ? "down" : "up"}>{signed(stock.change, 2)}%</span>
+            </dd>
+            <dt>시가총액</dt>
+            <dd className="number">{stock.marketCap}</dd>
+          </dl>
+        </article>
+        {stock.prices.length > 1 && (
+          <ChartCard
+            name="주가"
+            description="최근 10년 종가"
+            series={[{ name: "종가", points: stock.prices }]}
+            digits={stock.digits}
+            unit={stock.unit}
+            insight={stockInsight(stock.prices)}
+          />
+        )}
+      </section>
+      <Profitability stockId={stock.id} />
+    </>
+  );
+}

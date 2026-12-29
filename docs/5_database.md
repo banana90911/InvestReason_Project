@@ -2,7 +2,7 @@
 
 [데이터 수집](./3_data_collection.md) 항목을 저장하는 구조. DB는 Supabase(PostgreSQL). 
 
-범위 : 시장, 섹터 페이지.
+범위 : 시장, 섹터, 종목 페이지.
 
 ## 1. 테이블
 
@@ -31,6 +31,22 @@
 | `date` | date, PK | 값의 기준일 | `2026-12-23` |
 | `value` | numeric | 저장 단위로 변환한 값 | `15.68` |
 | `updated_at` | timestamptz | 마지막으로 저장한 시각 | |
+
+### 1.3. company_numbers (회사 번호)
+
+종목코드를 DART·SEC에서 쓰는 회사 번호로 바꾸는 표. 종목 검색, 주가, 재무제표는 저장하지 않고 그때마다 API에서 조회한다.
+
+| 컬럼 | 타입 | 설명 | 예시 (한국) | 예시 (미국) |
+| --- | --- | --- | --- | --- |
+| `stock_id` | text, PK | 종목코드 또는 티커 | `005930` | `AAPL` |
+| `company_number` | text | 한국은 DART 고유번호, 미국은 SEC CIK | `00126380` | `0000320193` |
+
+| 나라 | 소스 |
+| --- | --- |
+| 한국 | DART `corpCode.xml` |
+| 미국 | SEC `files/company_tickers.json` |
+
+여기에 없는 종목(ETF, 우선주 등)은 재무제표가 없으므로 검색 결과에서 뺀다.
 
 ## 2. indicators에 넣을 지표
 

@@ -1,0 +1,121 @@
+import { query } from "./db";
+import type { Point } from "./market";
+import { US_INDUSTRIES } from "./us-industries";
+
+const KOREA = "https://m.stock.naver.com/api";
+const WORLD = "https://api.stock.naver.com";
+
+export type Country = "US" | "KR";
+
+/** 검색 결과의 종목 하나. priceCode는 네이버에서 주가를 조회할 때 쓰는 코드 */
+export type Stock = { id: string; name: string; country: Country; market: string; priceCode: string };
+
+export type Industry = { id: string; name: string; country: Country };
+
+/** 네이버 증권 조회 */
+async function get(url: string, init?: RequestInit) {
+  const response = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0" }, signal: AbortSignal.timeout(10000), ...init });
+  if (!response.ok) {
+    throw new Error(`네이버 증권 응답 오류 ${response.status}`);
+  }
+  return response.json();
+}
+
+/** 한국 종목 중 회사 번호가 없는 종목(ETF, 우선주)을 뺀다 */
+async function onlyCompanies(stocks: Stock[]) {
+  const rows = await query<{ stock_id: string }>("select stock_id from company_numbers where stock_id = any($1)", [
+    stocks.map((stock) => stock.id),
+  ]);
+  const companies = new Set(rows.map((row) => row.stock_id));
+  return stocks.filter((stock) => stock.country === "US" || companies.has(stock.id));
+}
+
+/** 업종 목록 */
+export async function getIndustries(): Promise<Industry[]> {
+  const data = await get(`${KOREA}/stocks/industry?pageSize=100`, { next: { revalidate: 86400 } });
+  const korea = data.groups
+    .filter((item: { name: string }) => item.name !== "기타")
+    .map((item: { no: number; name: string }) => ({ id: `KR-${item.no}`, name: item.name, country: "KR" }))
+    .sort((a: Industry, b: Industry) => a.name.localeCompare(b.name, "ko"));
+  const us = US_INDUSTRIES.map(([code, name]) => ({ id: `US-${code}`, name, country: "US" as const }));
+  return [...us, ...korea];
+}
+
+/** 이름, 초성, 종목코드로 검색 */
+export async function searchStocks(text: string): Promise<Stock[]> {
+  const data = await get(`https://ac.stock.naver.com/ac?target=stock&q=${encodeURIComponent(text)}`);
+  const stocks: Stock[] = [];
+  for (const item of data.items) {
+    const stock = { id: item.code, name: item.name, market: item.typeCode, priceCode: item.reutersCode };
+    if (item.nationCode === "KOR") {
+      stocks.push({ ...stock, country: "KR" });
+    } else if (item.nationCode === "USA" && item.url.startsWith("/worldstock/stock/")) {
+      stocks.push({ ...stock, country: "US" });
+    }
+  }
+  return onlyCompanies(stocks);
+}
+
+/** 업종의 종목을 시가총액이 큰 순서로 조회 */
+export async function getIndustryStocks({ id, country }: Industry): Promise<Stock[]> {
+  const code = id.slice(3);
+  let url = `${WORLD}/stock/nation/USA/industry/${code}?pageSize=100`;
+  if (country === "KR") {
+    url = `${KOREA}/stocks/industry/${code}?pageSize=100`;
+  }
+  const first = await get(`${url}&page=1`);
+  const others = [];
+  for (let page = 2; page <= Math.ceil(first.totalCount / 100); page += 1) {
+    others.push(get(`${url}&page=${page}`));
+  }
+  const pages = [first, ...(await Promise.all(others))];
+
+  // 장중에는 순서가 바뀌어 같은 종목이 두 페이지에 나올 수 있다
+  const unique = new Map(pages.flatMap((page) => page.stocks).map((item) => [item.reutersCode, item]));
+  const items = [...unique.values()];
+  items.sort((a, b) => Number(b.marketValueRaw) - Number(a.marketValueRaw));
+  return onlyCompanies(
+    items.map((item) => ({
+      id: item.symbolCode ?? item.itemCode,
+      name: item.stockName,
+      country,
+      market: item.stockExchangeType.name,
+      priceCode: item.reutersCode,
+    })),
+  );
+}
+
+/** 종목 상세: 현재가, 시가총액, 최근 10년 주가 */
+export async function getStock(priceCode: string) {
+  const code = encodeURIComponent(priceCode);
+  const korean = /^\d/.test(priceCode); // 한국 종목코드만 숫자로 시작한다
+  const day = (date: Date) => date.toISOString().slice(0, 10).replaceAll("-", "") + "0000";
+  const today = new Date();
+  const start = new Date();
+  start.setFullYear(start.getFullYear() - 10);
+  const chartUrl = `${WORLD}/chart/${korean ? "domestic" : "foreign"}/item/${code}/day`;
+
+  const [basic, totals, chart] = await Promise.all([
+    get(korean ? `${KOREA}/stock/${code}/basic` : `${WORLD}/stock/${code}/basic`),
+    korean ? get(`${KOREA}/stock/${code}/integration`) : null,
+    get(`${chartUrl}?startDateTime=${day(start)}&endDateTime=${day(today)}`),
+  ]);
+
+  const infos: { key: string; value: string }[] = korean ? totals.totalInfos : basic.stockItemTotalInfos;
+  const marketCap = infos.find((item) => item.key === "시총")!.value;
+  const prices: Point[] = chart.map((item: { localDate: string; closePrice: number }) => [
+    item.localDate.replace(/(\d{4})(\d{2})(\d{2})/, "$1-$2-$3"),
+    item.closePrice,
+  ]);
+  return {
+    id: basic.symbolCode ?? basic.itemCode,
+    name: basic.stockName,
+    market: basic.stockExchangeName,
+    unit: korean ? "원" : "달러",
+    digits: korean ? 0 : 2,
+    price: basic.closePrice,
+    change: Number(basic.fluctuationsRatio),
+    marketCap: korean ? `${marketCap}원` : marketCap.replace("USD", "달러"),
+    prices,
+  };
+}

@@ -245,3 +245,42 @@ export function sectorInsight(recent: SectorReturn, year: SectorReturn): Insight
     meaning,
   };
 }
+
+/** 종목 주가: 최고가 대비 낙폭과 과거 최대 낙폭 */
+export function stockInsight(points: Point[]): Insight {
+  let peak = 0;
+  let drop = 0;
+  let largestDrop = 0;
+  for (const [, price] of points) {
+    peak = Math.max(peak, price);
+    drop = (1 - price / peak) * 100;
+    largestDrop = Math.max(largestDrop, drop);
+  }
+  return {
+    fact: `${sinceText(points[0][0])} 이후 최고 종가보다 \`${format(drop, 1)}%\` 낮습니다. 이 기간에 고점에서 가장 크게 빠진 폭은 \`${format(largestDrop, 1)}%\`입니다.`,
+    meaning: `고점에서 산 100만 원이 \`${format(100 - largestDrop, 0)}만 원\`까지 줄어든 적이 있습니다. 그때 팔지 않고 버틸 수 있었을지 생각해 보세요.`,
+  };
+}
+
+/** 연간 재무 비율: 최근 연도를 그 전 5개 연도의 평균과 비교 */
+export function yearlyInsight(
+  points: Point[],
+  texts: { negative: string; higher: string; similar: string; lower: string },
+): Insight {
+  const [date, value] = last(points);
+  const before = points.slice(-6, -1);
+  const average = before.reduce((sum, point) => sum + point[1], 0) / before.length;
+
+  let meaning = texts.similar;
+  if (value < 0) {
+    meaning = texts.negative;
+  } else if (value - average >= 1) {
+    meaning = texts.higher;
+  } else if (value - average <= -1) {
+    meaning = texts.lower;
+  }
+  return {
+    fact: `${date.slice(0, 4)}년은 \`${format(value, 1)}%\`이고, 그 전 ${before.length}개 연도의 평균은 \`${format(average, 1)}%\`입니다.`,
+    meaning,
+  };
+}
