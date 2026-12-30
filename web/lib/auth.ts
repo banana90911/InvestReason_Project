@@ -1,3 +1,9 @@
+/**
+ * description:    Supabase 로그인 연결과 로그인한 사용자 확인
+ * author:         siheon jung
+ * created date:   2026-12-31
+ */
+
 import { type CookieMethodsServer, createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 

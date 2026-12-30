@@ -1,8 +1,11 @@
--- 화면과 에이전트가 조회할 계산 값
-
+/*
+description:    화면과 에이전트가 조회할 계산 값. 테(이블을 만든 뒤 실행 + 고치면 다시 실행)
+author:         siheon jung
+created date:   2026-12-31
+*/
 
 -- 지수 추세: 최근 1년 최고 종가 대비 낙폭(%), 200일 평균선
--- 1년 최고가를 구할 수 없는 첫 1년은 제외한다.
+-- 1년 최고가를 구할 수 없는 첫 1년은 제외
 create or replace view index_trend with (security_invoker = true) as
 with calculated as (
   select
@@ -25,7 +28,6 @@ select
   indicator_id,
   date,
   value,
-  high_1y,
   round((value / high_1y - 1) * 100, 2) as drawdown_pct,
   round(ma200, 2) as ma200,
   value > ma200 as above_ma200
@@ -126,7 +128,7 @@ where latest.indicator_id = 'us_cape'
 group by latest.indicator_id, latest.date, latest.value;
 
 
--- 외국인 순매수 최근 20거래일 합계(조 원). 하루치는 변동이 커서 합계로 본다.
+-- 외국인 순매수(코스피) 최근 20거래일 합계(조 원). 하루치는 변동이 커서 합계로 본다.
 create or replace view foreign_net_20d with (security_invoker = true) as
 with calculated as (
   select
@@ -135,9 +137,9 @@ with calculated as (
     sum(value) over recent as total,
     count(*) over recent as days
   from indicator_values
-  where indicator_id in ('kr_foreign_net_kospi', 'kr_foreign_net_kosdaq')
+  where indicator_id = 'kr_foreign_net_kospi'
   window recent as (
-    partition by indicator_id order by date
+    order by date
     rows between 19 preceding and current row
   )
 )
@@ -179,14 +181,13 @@ calculated as (
     latest.sector_id,
     latest.country,
     periods.months,
-    past.date as start_date,
     latest.date,
     (latest.sector_price / past.sector_price - 1) * 100 as return_pct,
     (latest.market_price / past.market_price - 1) * 100 as market_return_pct
   from latest
   cross join (values (1), (3), (6), (12)) as periods (months)
   cross join lateral (
-    select date, sector_price, market_price
+    select sector_price, market_price
     from sector_strength
     where sector_id = latest.sector_id
       and date <= latest.date - make_interval(months => periods.months)
@@ -198,7 +199,6 @@ select
   sector_id,
   country,
   months,
-  start_date,
   date,
   round(return_pct, 2) as return_pct,
   round(market_return_pct, 2) as market_return_pct,
@@ -207,6 +207,7 @@ select
 from calculated;
 
 
+-- 비로그인(anon), 로그인(authenticated) 사용자에게 모든 뷰의 읽기 권한 주기
 grant select on
   index_trend, equal_weight_ratio, rate_spreads, net_liquidity, core_inflation, percentiles,
   foreign_net_20d, sector_strength, sector_returns

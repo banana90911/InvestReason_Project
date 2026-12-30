@@ -1,7 +1,7 @@
 """
 description:    모든 수집 배치가 함께 쓰는 공통 기능
 author:         siheon jung
-created date:   2026-12-28
+created date:   2026-12-31
 """
 
 import os

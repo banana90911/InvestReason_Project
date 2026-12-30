@@ -1,3 +1,9 @@
+/**
+ * description:    DB 연결과 SQL 실행
+ * author:         siheon jung
+ * created date:   2026-12-31
+ */
+
 import { Pool } from "pg";
 
 /** DB 연결 만들기. DATABASE_URL이 DB 주소이면 그 DB, 아니면 로컬 DB를 쓴다. */
@@ -18,6 +24,7 @@ function createPool() {
 
 let pool: Pool | undefined;
 
+/** DB 연결을 한 번만 만들어 다시 쓴다 */
 function getPool() {
   if (!pool) {
     pool = createPool();

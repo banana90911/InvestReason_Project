@@ -1,3 +1,9 @@
+/*
+ * description:    모든 화면의 색, 글자, 배치
+ * author:         siheon jung
+ * created date:   2026-12-31
+ */
+
 /* 색상은 Cursor 밝은 테마의 코드 색을 그대로 쓴다 */
 :root {
   --background: #f7f7f7;
@@ -615,6 +621,21 @@ td {
 
 .facts dt {
   color: var(--muted);
+}
+
+/* About의 탭 이름 옆 바로가기 */
+.shortcut {
+  margin-left: 4px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 400;
+}
+
+/* About의 탭 설명: 이름과 설명을 한 줄로 맞춘다 */
+.facts > div {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
 }
 
 .up {

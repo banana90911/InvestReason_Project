@@ -121,7 +121,6 @@
 | `kr_core_cpi` | 근원물가 | 지수 | M | ECOS | `901Y010/QB` | DATA-010 |
 | `kr_usdkrw` | 원/달러 환율 | 원 | D | ECOS | `731Y001/0000001` | DATA-012 |
 | `kr_foreign_net_kospi` | 외국인 순매수 (코스피) | 억 원 | D | ECOS | `802Y001/0030000` | DATA-013 |
-| `kr_foreign_net_kosdaq` | 외국인 순매수 (코스닥) | 억 원 | D | ECOS | `802Y001/0113000` | DATA-013 |
 | `kr_vkospi` | VKOSPI | pt | D | 공공데이터포털 | `코스피 200 변동성지수` | DATA-007 |
 
 ### 2.3. 섹터: 미국 (`sector`)

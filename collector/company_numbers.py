@@ -1,7 +1,7 @@
 """
 description:    종목코드와 회사 번호(DART 고유번호)를 수집해 DB에 저장
 author:         siheon jung
-created date:   2026-12-30
+created date:   2026-12-31
 """
 
 """

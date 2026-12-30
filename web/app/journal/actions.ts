@@ -1,3 +1,9 @@
+/**
+ * description:    기록 페이지의 버튼을 눌렀을 때 서버에서 실행하는 일 (로그인, 저장, 삭제)
+ * author:         siheon jung
+ * created date:   2026-12-31
+ */
+
 "use server";
 
 import { revalidatePath } from "next/cache";
@@ -24,8 +30,11 @@ export async function signOut() {
   redirect("/journal");
 }
 
+/** 폼에서 글자를 꺼낸다 */
 const text = (form: FormData, name: string) => String(form.get(name) ?? "").trim();
+/** 폼에서 글자를 꺼낸다. 비어 있으면 null */
 const optional = (form: FormData, name: string) => text(form, name) || null;
+/** 폼에서 가격을 꺼낸다. 비어 있으면 null */
 const price = (form: FormData, name: string) => (text(form, name) ? Number(text(form, name)) : null);
 
 const SAVED = "저장했습니다.";
@@ -42,6 +51,7 @@ async function save(work: Promise<void>) {
   return SAVED;
 }
 
+/** 폼에서 매수 내용을 꺼낸다 */
 function purchase(form: FormData) {
   return {
     buy_date: text(form, "buy_date"),
@@ -52,10 +62,12 @@ function purchase(form: FormData) {
   };
 }
 
+/** 행동원칙 저장 */
 export async function submitPrinciples(form: FormData) {
   return save(savePrinciples(text(form, "content")));
 }
 
+/** 거래 추가 */
 export async function submitTrade(form: FormData) {
   const message = await save(
     addTrade({ price_code: text(form, "price_code"), stock_name: text(form, "stock_name"), ...purchase(form) }),
@@ -66,6 +78,7 @@ export async function submitTrade(form: FormData) {
   return message;
 }
 
+/** 거래 수정 */
 export async function submitEdit(form: FormData) {
   return save(
     updateTrade({
@@ -77,10 +90,12 @@ export async function submitEdit(form: FormData) {
   );
 }
 
+/** 매도 완료로 저장 */
 export async function submitSell(form: FormData) {
   return save(sellTrade(text(form, "id"), text(form, "sell_date"), Number(text(form, "sell_price"))));
 }
 
+/** 거래 삭제 */
 export async function submitDelete(form: FormData) {
   return save(deleteTrade(text(form, "id")));
 }

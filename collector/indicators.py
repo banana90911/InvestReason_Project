@@ -1,7 +1,7 @@
 """
 description:    수집할 지표 목록
 author:         siheon jung
-created date:   2026-12-28
+created date:   2026-12-31
 """
 
 INDICATORS = [
@@ -29,7 +29,6 @@ INDICATORS = [
     ("kr_core_cpi", "근원물가", "KR", "market", "지수", "M", "ECOS", "901Y010/QB"),
     ("kr_usdkrw", "원/달러 환율", "KR", "market", "원", "D", "ECOS", "731Y001/0000001"),
     ("kr_foreign_net_kospi", "외국인 순매수 (코스피)", "KR", "market", "억 원", "D", "ECOS", "802Y001/0030000"),
-    ("kr_foreign_net_kosdaq", "외국인 순매수 (코스닥)", "KR", "market", "억 원", "D", "ECOS", "802Y001/0113000"),
     ("kr_vkospi", "VKOSPI", "KR", "market", "pt", "D", "공공데이터포털", "코스피 200 변동성지수"),
     ("us_sector_technology", "기술", "US", "sector", "달러", "D", "네이버 증권", "XLK"),
     ("us_sector_financials", "금융", "US", "sector", "달러", "D", "네이버 증권", "XLF"),

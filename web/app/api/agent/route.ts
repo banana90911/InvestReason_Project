@@ -1,9 +1,16 @@
+/**
+ * description:    에이전트 접수 창구. 대화 창의 질문을 받아 에이전트에 넘기고 답을 돌려준다
+ * author:         siheon jung
+ * created date:   2026-12-31
+ */
+
 import { ApiError } from "@google/genai";
 import { answer } from "@/lib/agent";
 import { MAX_HISTORY, MAX_REFERENCES, type Message } from "@/lib/reference";
 
 const MAX_BODY = 200_000; // 누구나 부를 수 있는 주소라 지나치게 큰 요청은 거절한다
 
+/** 메시지 하나의 형식이 맞는지 확인한다 */
 function isMessage(value: Message) {
   return (
     (value.role === "user" || value.role === "model") &&

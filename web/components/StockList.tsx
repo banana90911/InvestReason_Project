@@ -1,3 +1,9 @@
+/**
+ * description:    종목 검색 결과 목록
+ * author:         siheon jung
+ * created date:   2026-12-31
+ */
+
 import Link from "next/link";
 import type { Stock } from "@/lib/stocks";
 

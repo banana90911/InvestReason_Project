@@ -1,3 +1,9 @@
+/**
+ * description:    기록 페이지의 거래 카드
+ * author:         siheon jung
+ * created date:   2026-12-31
+ */
+
 import { submitDelete, submitEdit, submitSell } from "@/app/journal/actions";
 import { format, signed } from "@/lib/insights";
 import type { Trade } from "@/lib/journal";

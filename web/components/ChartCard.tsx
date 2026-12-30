@@ -1,3 +1,9 @@
+/**
+ * description:    지표 카드. 현재 값, 그래프, 인사이트, 최근 값을 묶어 보여준다
+ * author:         siheon jung
+ * created date:   2026-12-31
+ */
+
 import { format, type Insight } from "@/lib/insights";
 import { sampleText } from "@/lib/reference";
 import InsightText from "./InsightText";

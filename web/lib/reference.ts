@@ -1,3 +1,9 @@
+/**
+ * description:    화면의 한 부분을 에이전트에 보낼 참조로 바꾸기
+ * author:         siheon jung
+ * created date:   2026-12-31
+ */
+
 import { format } from "./insights";
 import type { Point } from "./market";
 
@@ -47,10 +53,12 @@ export function toReference(target: Element): Reference | null {
   };
 }
 
+/** 누른 곳이 들어 있는 카드의 이름 */
 function cardName(element: HTMLElement) {
   return element.closest(".card")?.querySelector("h3")?.textContent;
 }
 
+/** 이름들을 " · "로 잇는다. 빈 이름과 종목 이름의 반복은 뺀다 */
 function join(...names: (string | undefined)[]) {
   const [subject, ...others] = names;
   return [subject, ...others.filter((name) => name && !subject?.startsWith(name))].filter(Boolean).join(" · ");

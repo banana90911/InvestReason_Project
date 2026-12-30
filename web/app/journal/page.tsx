@@ -1,3 +1,9 @@
+/**
+ * description:    기록 페이지. 투자 행동원칙과 거래
+ * author:         siheon jung
+ * created date:   2026-12-31
+ */
+
 import Form from "next/form";
 import RecordForm from "@/components/RecordForm";
 import StockList from "@/components/StockList";

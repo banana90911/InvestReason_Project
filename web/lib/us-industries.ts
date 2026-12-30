@@ -1,3 +1,9 @@
+/**
+ * description:    미국 업종 목록
+ * author:         siheon jung
+ * created date:   2026-12-31
+ */
+
 /** 네이버 증권의 미국 업종 [코드, 이름]. 이름 목록을 주는 API가 없어 적어둔다. 재무제표가 없는 펀드는 뺐다. */
 export const US_INDUSTRIES = [
   ["55501040", "ETF"],

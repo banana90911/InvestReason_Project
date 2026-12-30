@@ -1,3 +1,9 @@
+/**
+ * description:    기록 페이지에서 쓰는 저장 폼
+ * author:         siheon jung
+ * created date:   2026-12-31
+ */
+
 "use client";
 
 import { type FormEvent, type ReactNode, useState, useTransition } from "react";
@@ -9,6 +15,7 @@ export default function RecordForm({ action, button, question, children }: Props
   const [message, setMessage] = useState("");
   const [pending, startTransition] = useTransition();
 
+  /** 저장을 실행하고 결과 문장을 보여준다 */
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (question && !window.confirm(question)) {

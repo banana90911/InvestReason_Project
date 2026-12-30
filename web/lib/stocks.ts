@@ -1,3 +1,9 @@
+/**
+ * description:    네이버 증권에서 종목 검색, 업종, 주가, PER과 PBR 조회
+ * author:         siheon jung
+ * created date:   2026-12-31
+ */
+
 import { query } from "./db";
 import type { Point } from "./market";
 import { US_INDUSTRIES } from "./us-industries";
@@ -123,6 +129,7 @@ export function currency(priceCode: string) {
   return { unit: "달러", digits: 2 };
 }
 
+/** 종목의 이름, 현재가 같은 기본 정보 조회 */
 function getBasic(priceCode: string) {
   const code = encodeURIComponent(priceCode);
   return get(isKorean(priceCode) ? `${KOREA}/stock/${code}/basic` : `${WORLD}/stock/${code}/basic`);

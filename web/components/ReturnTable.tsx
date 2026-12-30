@@ -1,3 +1,9 @@
+/**
+ * description:    섹터별 기간 수익률 표
+ * author:         siheon jung
+ * created date:   2026-12-31
+ */
+
 import { signed } from "@/lib/insights";
 import type { SectorReturn } from "@/lib/sectors";
 
@@ -8,6 +14,7 @@ export default function ReturnTable({ returns, marketName }: { returns: SectorRe
   const columns = PERIODS.map((months) => returns.filter((item) => item.months === months));
   const sectors = columns[1]; // 3개월 수익률 순서
 
+  /** 수익률 한 칸. 폭이 클수록 배경이 진하다 */
   function cell(value: number, column: SectorReturn[]) {
     const largest = Math.max(...column.map((item) => Math.abs(item.value)));
     const strength = Math.min(Math.abs(value) / largest, 1) * 45;

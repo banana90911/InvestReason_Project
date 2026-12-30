@@ -1,3 +1,9 @@
+/**
+ * description:    투자 행동원칙과 거래의 조회와 저장
+ * author:         siheon jung
+ * created date:   2026-12-31
+ */
+
 import { getUser } from "./auth";
 import { queryAs } from "./db";
 
@@ -29,6 +35,7 @@ export async function getPrinciples() {
   return rows[0]?.content ?? "";
 }
 
+/** 행동원칙 저장. 이미 있으면 덮어쓴다 */
 export async function savePrinciples(content: string) {
   await run("insert into principles (content) values ($1) on conflict (user_id) do update set content = excluded.content", [
     content,
@@ -44,6 +51,7 @@ export async function getTrades() {
     order by buy_date desc, id desc`);
 }
 
+/** 거래 추가 */
 export async function addTrade(trade: Omit<Trade, "id" | "sell_date" | "sell_price">) {
   await run(
     `insert into trades (price_code, stock_name, buy_date, buy_price, reason, target_price, target_date)
@@ -52,6 +60,7 @@ export async function addTrade(trade: Omit<Trade, "id" | "sell_date" | "sell_pri
   );
 }
 
+/** 거래 수정. 매도 내용을 비우면 보유 중으로 돌아간다 */
 export async function updateTrade(trade: Omit<Trade, "price_code" | "stock_name">) {
   await run(
     `update trades
@@ -70,10 +79,12 @@ export async function updateTrade(trade: Omit<Trade, "price_code" | "stock_name"
   );
 }
 
+/** 매도한 날짜와 가격 저장 */
 export async function sellTrade(id: string, date: string, price: number) {
   await run("update trades set sell_date = $2, sell_price = $3 where id = $1", [id, date, price]);
 }
 
+/** 거래 삭제 */
 export async function deleteTrade(id: string) {
   await run("delete from trades where id = $1", [id]);
 }

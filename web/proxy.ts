@@ -1,3 +1,9 @@
+/**
+ * description:    페이지를 열기 전에 실행되는 코드. 로그인 연장
+ * author:         siheon jung
+ * created date:   2026-12-31
+ */
+
 import { type NextRequest, NextResponse } from "next/server";
 import { createAuth } from "@/lib/auth";
 

@@ -1,3 +1,9 @@
+/**
+ * description:    섹터 페이지
+ * author:         siheon jung
+ * created date:   2026-12-31
+ */
+
 import Link from "next/link";
 import ChartCard from "@/components/ChartCard";
 import InsightText from "@/components/InsightText";

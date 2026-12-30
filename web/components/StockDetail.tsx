@@ -1,3 +1,9 @@
+/**
+ * description:    종목 상세. 현재가와 주가 그래프, 재무 지표, 주가 수준
+ * author:         siheon jung
+ * created date:   2026-12-31
+ */
+
 import { signed, stockInsight } from "@/lib/insights";
 import { getStock } from "@/lib/stocks";
 import ChartCard from "./ChartCard";

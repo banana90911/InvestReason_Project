@@ -1,3 +1,9 @@
+/**
+ * description:    섹터 페이지의 데이터 조회
+ * author:         siheon jung
+ * created date:   2026-12-31
+ */
+
 import { query } from "./db";
 import type { Point } from "./market";
 

@@ -1,3 +1,9 @@
+/**
+ * description:    지표 값을 사실과 해석 문장으로 바꾸는 규칙
+ * author:         siheon jung
+ * created date:   2026-12-31
+ */
+
 import type { IndexTrend, Percentile, Point } from "./market";
 import type { SectorReturn } from "./sectors";
 
@@ -21,6 +27,7 @@ export function signed(value: number, digits: number) {
   return text;
 }
 
+/** 가장 최근 점 */
 function last(points: Point[]) {
   return points[points.length - 1];
 }
@@ -40,6 +47,7 @@ function threeMonthsAgo(points: Point[]) {
   return found[1];
 }
 
+/** "2016년 12월" 형태의 글자 */
 function sinceText(since: string) {
   return `${since.slice(0, 4)}년 ${Number(since.slice(5, 7))}월`;
 }
@@ -121,8 +129,8 @@ export function liquidityInsight(points: Point[]): Insight {
   };
 }
 
-/** 과거 대비 위치를 읽는 지표 (공포, 신용, CAPE) */
-export function percentileInsight(
+/** 과거 대비 위치를 읽는 지표의 공통 규칙 (공포, 신용, CAPE) */
+function percentileInsight(
   item: Percentile,
   texts: { high: string; middle: string; low: string },
 ): Insight {
@@ -138,16 +146,43 @@ export function percentileInsight(
   };
 }
 
-/** 하이일드 스프레드: VIX와 함께 읽는다 */
+/** 공포 지수 (VIX, VKOSPI) */
+export function fearInsight(item: Percentile): Insight {
+  return percentileInsight(item, {
+    high: "시장이 크게 흔들릴 것이라는 불안이 높은 구간입니다. 미리 정한 원칙대로 움직이는지 점검할 때입니다.",
+    middle: "불안이 평소 범위에 있습니다.",
+    low: "시장이 매우 평온하게 보고 있습니다.",
+  });
+}
+
+/** 하이일드 스프레드: VIX와 함께 읽는다. 받을 수 있는 과거 기록이 짧아 그 한계를 함께 알린다 */
 export function creditInsight(credit: Percentile, vix: Percentile): Insight {
-  let high = "신용 불안은 커졌지만 주식시장의 공포(VIX)는 높지 않습니다. 두 신호가 엇갈린 상태입니다.";
+  let fear = "주식시장의 공포(VIX)는 높지 않아 두 신호가 엇갈립니다.";
   if (vix.percentile >= 80) {
-    high = "공포(VIX)와 신용 불안이 함께 높습니다. 불안이 신용시장까지 번졌을 가능성이 있습니다.";
+    fear = "주식시장의 공포(VIX)도 함께 높아 불안이 신용시장까지 번졌을 가능성이 있습니다.";
   }
   return percentileInsight(credit, {
-    high,
+    high: `이 기간 중에서는 신용 불안이 높은 편이고, ${fear} 비교 기간이 짧아 역사적으로 높다는 뜻은 아닙니다.`,
+    middle: "이 기간 중에서는 평소 범위에 있습니다. 비교 기간이 짧아 참고용으로 봅니다.",
+    low: "이 기간 중에서는 부도 위험을 낮게 보는 편입니다. 비교 기간이 짧아 역사적으로 낮다는 뜻은 아닙니다.",
+  });
+}
+
+/** 한국 회사채 스프레드 */
+export function koreaCreditInsight(item: Percentile): Insight {
+  return percentileInsight(item, {
+    high: "기업이 돈을 빌리기 어려워진 구간입니다. 급하게 커지고 있는지 확인합니다.",
     middle: "신용시장은 평소 범위에 있습니다.",
     low: "돈을 빌려주는 쪽이 부도 위험을 낮게 보고 있습니다.",
+  });
+}
+
+/** 미국 CAPE */
+export function capeInsight(item: Percentile): Insight {
+  return percentileInsight(item, {
+    high: "역사적으로 비싼 편입니다. 비쌀수록 장기 기대수익률이 낮아지는 경향이 있지만, 단기 시점을 알려주지는 않습니다.",
+    middle: "역사적으로 평범한 수준입니다.",
+    low: "역사적으로 싼 편입니다. 쌀수록 장기 기대수익률이 높아지는 경향이 있습니다.",
   });
 }
 
@@ -162,7 +197,7 @@ export function yieldCurveInsight(points: Point[], shortTerm: string): Insight {
   }
   return {
     fact: `10년 금리가 ${shortTerm} 금리보다 \`${format(gap, 2)}%p\` 높습니다.`,
-    meaning: "오래 빌릴수록 이자가 높은 정상적인 상태입니다. 역전에 따른 경기 둔화 신호는 없습니다.",
+    meaning: "지금은 역전 상태가 아닙니다. 다만 역전이 풀린 뒤에 경기가 나빠진 적도 있어 다른 지표와 함께 봅니다.",
   };
 }
 
@@ -230,15 +265,27 @@ function versusMarket(excess: number, higher: string, lower: string) {
   return `\`${format(Math.abs(excess), 1)}%p\` ${excess >= 0 ? higher : lower}`;
 }
 
-/** 섹터 하나: 시장 대비 성과가 3개월과 12개월에 같은 방향인지 */
+/** 섹터 하나: 시장 대비 성과가 3개월과 12개월에 같은 방향인지 (2%p 이상 차이 나야 강하거나 약하다고 본다) */
 export function sectorInsight(recent: SectorReturn, year: SectorReturn): Insight {
-  let meaning = "계속 시장보다 약합니다. 돈이 다른 섹터로 가 있는 상태일 수 있습니다.";
-  if (recent.excess >= 0 && year.excess >= 0) {
+  const gap = 2;
+  let meaning = "시장과 비슷하게 움직이고 있습니다.";
+  if (recent.excess >= gap && year.excess >= gap) {
     meaning = "시장보다 강한 흐름이 이어지고 있습니다. 실적이나 정책 같은 이유가 있는지 찾아볼 만합니다.";
-  } else if (recent.excess >= 0) {
-    meaning = "1년으로는 시장보다 약했지만 최근 3개월은 시장보다 나았습니다. 일시적인 흐름인지 확인이 필요합니다.";
-  } else if (year.excess >= 0) {
-    meaning = "1년으로는 시장보다 강했지만 최근 약해졌습니다. 식어가는 중일 수 있습니다.";
+  } else if (recent.excess <= -gap && year.excess <= -gap) {
+    meaning = "계속 시장보다 약합니다. 돈이 다른 섹터로 가 있는 상태일 수 있습니다.";
+  } else if (recent.excess >= gap) {
+    const before = year.excess <= -gap ? "시장보다 약했지만" : "시장과 비슷했지만";
+    meaning = `1년으로는 ${before} 최근 3개월은 시장보다 나았습니다. 일시적인 흐름인지 확인이 필요합니다.`;
+  } else if (recent.excess <= -gap) {
+    const before = year.excess >= gap ? "시장보다 강했지만" : "시장과 비슷했지만";
+    meaning = `1년으로는 ${before} 최근 약해졌습니다. 식어가는 중일 수 있습니다.`;
+  } else if (year.excess >= gap) {
+    meaning = "1년으로는 시장보다 강했지만 최근 3개월은 시장과 비슷합니다.";
+  } else if (year.excess <= -gap) {
+    meaning = "1년으로는 시장보다 약했지만 최근 3개월은 시장과 비슷합니다.";
+  }
+  if (recent.excess >= gap && recent.value < 0) {
+    meaning += " 다만 최근 3개월 가격은 떨어졌고, 시장이 더 많이 떨어진 것입니다.";
   }
   return {
     fact: `수익률이 시장보다 3개월은 ${versusMarket(recent.excess, "높고", "낮고")}, 12개월은 ${versusMarket(year.excess, "높습니다", "낮습니다")}.`,
@@ -262,15 +309,63 @@ export function stockInsight(points: Point[]): Insight {
   };
 }
 
-/** 연간 재무 지표: 최근 연도를 그 전 5개 연도의 평균과 비교 (gap 이상 차이 나야 변화로 본다) */
-export function yearlyInsight(
-  points: Point[],
-  texts: { negative?: string; higher: string; similar: string; lower: string },
-  { digits, unit, gap }: { digits: number; unit: string; gap: number },
-): Insight {
+/** 연간 재무 지표의 해석. gap 이상 차이 나야 변화로 본다. 현금은 회사마다 크기가 달라 gap이 없다 */
+const YEARLY: Record<string, { gap?: number; negative?: string; higher: string; similar: string; lower: string }> = {
+  growth: {
+    gap: 1,
+    negative: "매출이 줄었습니다. 업황 때문인지, 경쟁에서 밀린 것인지 확인이 필요합니다.",
+    higher: "평소보다 빠르게 성장했습니다. 일시적인 호황인지, 다른 회사를 합친 영향인지 확인이 필요합니다.",
+    similar: "평소와 비슷한 속도로 성장하고 있습니다.",
+    lower: "성장하고 있지만 평소보다 느려졌습니다.",
+  },
+  grossMargin: {
+    gap: 1,
+    negative: "파는 가격보다 만드는 비용이 더 큽니다.",
+    higher: "평소보다 많이 남깁니다. 가격을 올렸거나 만드는 비용이 줄었을 수 있습니다.",
+    similar: "평소와 비슷하게 남기고 있습니다.",
+    lower: "평소보다 적게 남깁니다. 가격을 내렸거나 만드는 비용이 늘었을 수 있습니다.",
+  },
+  operatingMargin: {
+    gap: 1,
+    negative: "본업에서 손해를 보고 있습니다.",
+    higher: "본업의 수익성이 평소보다 좋습니다. 오래 이어지는지가 중요합니다.",
+    similar: "본업의 수익성이 평소와 비슷합니다.",
+    lower: "본업의 수익성이 평소보다 나쁩니다. 일시적인지 확인이 필요합니다.",
+  },
+  cashMargin: {
+    gap: 1,
+    negative: "들어온 현금보다 나간 현금이 많습니다. 설비 투자 때문인지, 본업이 부진해서인지 확인이 필요합니다.",
+    higher: "평소보다 현금이 많이 남습니다.",
+    similar: "평소와 비슷하게 현금이 남습니다.",
+    lower: "현금이 남지만 평소보다 적습니다.",
+  },
+  debtRatio: {
+    gap: 10,
+    higher: "빚의 비중이 평소보다 큽니다. 투자를 위해 빌린 것인지, 형편이 나빠진 것인지 확인이 필요합니다.",
+    similar: "빚의 비중이 평소와 비슷합니다.",
+    lower: "빚의 비중이 평소보다 작습니다. 위기를 버틸 여력이 커지는 방향입니다.",
+  },
+  cashConversion: {
+    gap: 10,
+    negative: "장부에는 이익이 났지만 현금은 오히려 줄었습니다. 설비 투자 때문인지, 돈을 못 받고 있는지 확인이 필요합니다.",
+    higher: "이익이 평소보다 현금으로 잘 이어졌습니다.",
+    similar: "이익이 현금으로 이어지는 정도가 평소와 비슷합니다.",
+    lower: "이익에 비해 남은 현금이 평소보다 적습니다. 설비 투자가 늘었는지 확인이 필요합니다.",
+  },
+  cash: {
+    higher: "평소보다 현금이 많습니다. 벌어서 쌓은 돈인지, 빌린 돈인지 부채비율과 FCF 마진을 함께 확인합니다.",
+    similar: "평소와 비슷한 현금을 가지고 있습니다.",
+    lower: "평소보다 현금이 적습니다. 어디에 썼는지 확인이 필요합니다.",
+  },
+};
+
+/** 연간 재무 지표: 최근 연도를 그 전 5개 연도의 평균과 비교 */
+export function yearlyInsight(id: string, points: Point[], { digits, unit }: { digits: number; unit: string }): Insight {
+  const texts = YEARLY[id];
   const [date, value] = last(points);
   const before = points.slice(-6, -1);
   const average = before.reduce((sum, point) => sum + point[1], 0) / before.length;
+  const gap = texts.gap ?? value * 0.1;
 
   let meaning = texts.similar;
   if (value < 0 && texts.negative) {
@@ -286,8 +381,20 @@ export function yearlyInsight(
   };
 }
 
+/** PER, PBR의 해석 */
+const VALUATION = {
+  PER: {
+    higher: "버는 돈에 비해 주가가 과거보다 높습니다. 이익이 늘 것이라는 기대가 있거나, 이익이 잠시 줄었을 수 있습니다.",
+    lower: "버는 돈에 비해 주가가 과거보다 낮습니다. 이익이 크게 늘었거나, 시장이 지금의 이익이 오래가지 않을 것으로 볼 수 있습니다. 과거에 이익이 거의 없던 해가 있으면 평균이 부풀려지니 연도별 값도 확인합니다.",
+  },
+  PBR: {
+    higher: "가진 재산에 비해 주가가 과거보다 높습니다. 회사에 대한 기대가 커진 상태일 수 있습니다.",
+    lower: "가진 재산에 비해 주가가 과거보다 낮습니다. 회사에 대한 기대가 낮아진 상태일 수 있습니다.",
+  },
+};
+
 /** PER, PBR: 현재 값(마지막)을 과거 연도 말 평균과 비교. 적자(음수)인 해는 평균에서 뺀다 */
-export function valuationInsight(name: string, values: number[], texts: { higher: string; lower: string }): Insight {
+export function valuationInsight(name: "PER" | "PBR", values: number[]): Insight {
   const now = values[values.length - 1];
   const past = values.slice(0, -1).filter((value) => value > 0);
   if (now < 0) {
@@ -303,9 +410,9 @@ export function valuationInsight(name: string, values: number[], texts: { higher
   const average = past.reduce((sum, value) => sum + value, 0) / past.length;
   let meaning = "과거와 비슷한 수준입니다.";
   if (now >= average * 1.1) {
-    meaning = texts.higher;
+    meaning = VALUATION[name].higher;
   } else if (now <= average * 0.9) {
-    meaning = texts.lower;
+    meaning = VALUATION[name].lower;
   }
   return {
     fact: `현재 ${name}은 \`${format(now, 1)}배\`이고, 과거 ${past.length}개 연도 말 평균은 \`${format(average, 1)}배\`입니다.`,

@@ -1,3 +1,9 @@
+/**
+ * description:    전체 틀. 상단 탭, 본문, 에이전트 창을 배치하고 화면에서 누른 곳을 참조로 넘긴다
+ * author:         siheon jung
+ * created date:   2026-12-31
+ */
+
 "use client";
 
 import { usePathname } from "next/navigation";

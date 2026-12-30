@@ -1,3 +1,9 @@
+/**
+ * description:    종목 페이지. 검색과 선택한 종목의 상세
+ * author:         siheon jung
+ * created date:   2026-12-31
+ */
+
 import SearchForm from "@/components/SearchForm";
 import StockDetail from "@/components/StockDetail";
 import StockList from "@/components/StockList";

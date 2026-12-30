@@ -1,3 +1,9 @@
+/**
+ * description:    종목 페이지의 검색창과 필터
+ * author:         siheon jung
+ * created date:   2026-12-31
+ */
+
 "use client";
 
 import Form from "next/form";

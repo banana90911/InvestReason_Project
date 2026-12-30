@@ -1,3 +1,9 @@
+/**
+ * description:    오른쪽 에이전트 대화 창
+ * author:         siheon jung
+ * created date:   2026-12-31
+ */
+
 "use client";
 
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
@@ -17,6 +23,7 @@ export default function Agent({ hidden, references, setReferences }: Props) {
     list.current!.scrollTop = list.current!.scrollHeight;
   }, [messages]);
 
+  /** 새 대화: 받는 중인 답을 멈추고 모두 비운다 */
   function reset() {
     request.current?.abort();
     request.current = null;
@@ -26,6 +33,7 @@ export default function Agent({ hidden, references, setReferences }: Props) {
     setError("");
   }
 
+  /** 질문을 보내고 답이 오는 대로 보여준다 */
   async function ask() {
     const question = text.trim();
     if (!question || request.current) {

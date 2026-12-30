@@ -1,3 +1,9 @@
+/**
+ * description:    상단 탭 메뉴
+ * author:         siheon jung
+ * created date:   2026-12-31
+ */
+
 "use client";
 
 import Link from "next/link";
@@ -8,6 +14,7 @@ const TABS = [
   { href: "/sectors", name: "섹터" },
   { href: "/stocks", name: "종목" },
   { href: "/journal", name: "기록" },
+  { href: "/about", name: "About" },
 ];
 
 /** 상단 탭 메뉴 */

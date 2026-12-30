@@ -1,7 +1,13 @@
+/**
+ * description:    에이전트 본체. Gemini를 부르고, 요청받은 데이터를 조회해 답을 만든다
+ * author:         siheon jung
+ * created date:   2026-12-31
+ */
+
 import { ApiError, type Content, type FunctionCall, type GenerateContentConfig, GoogleGenAI, type Part, ThinkingLevel } from "@google/genai";
 import { getFinancials } from "./financials";
 import { signed } from "./insights";
-import { getMarketData } from "./market";
+import { getMarketData, MARKET } from "./market";
 import { type Message, sampleText } from "./reference";
 import { getSectorData } from "./sectors";
 import { getStock, searchStocks } from "./stocks";
@@ -9,47 +15,12 @@ import { getStock, searchStocks } from "./stocks";
 const MODELS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]; // 앞의 모델이 붐비거나 한도를 넘으면 다음 모델을 쓴다
 const MAX_ROUNDS = 5; // 질문 하나에 모델을 부르는 최대 횟수
 
-const MARKET: Record<string, [name: string, unit: string]> = {
-  us_sp500: ["S&P500", "pt"],
-  us_nasdaq: ["나스닥", "pt"],
-  kr_kospi: ["KOSPI", "pt"],
-  kr_kosdaq: ["KOSDAQ", "pt"],
-  us_equal_weight_ratio: ["시장 폭 RSP÷SPY", "배"],
-  us_policy_rate: ["미국 기준금리", "%"],
-  us_treasury_2y: ["미국 국채 2년", "%"],
-  us_real_10y: ["미국 10년 실질금리", "%"],
-  kr_policy_rate: ["한국 기준금리", "%"],
-  kr_treasury_3y: ["한국 국고채 3년", "%"],
-  kr_treasury_10y: ["한국 국고채 10년", "%"],
-  us_net_liquidity: ["미국 순유동성", "조 달러"],
-  us_vix: ["VIX", "pt"],
-  kr_vkospi: ["VKOSPI", "pt"],
-  us_high_yield_spread: ["미국 하이일드 스프레드", "%p"],
-  kr_credit_spread: ["한국 회사채 스프레드", "%p"],
-  us_yield_curve: ["미국 장단기 금리차 10년−2년", "%p"],
-  kr_yield_curve: ["한국 장단기 금리차 10년−3년", "%p"],
-  us_core_inflation: ["미국 근원물가 상승률", "%"],
-  kr_core_inflation: ["한국 근원물가 상승률", "%"],
-  us_cape: ["미국 CAPE", "배"],
-  kr_usdkrw: ["원/달러 환율", "원"],
-  kr_foreign_net_kospi_20d: ["외국인 코스피 순매수 20거래일 합계", "조 원"],
-};
-
-const FINANCIALS: Record<string, [name: string, unit: string]> = {
-  growth: ["매출 성장률", "%"],
-  grossMargin: ["매출총이익률", "%"],
-  operatingMargin: ["영업이익률", "%"],
-  cashMargin: ["FCF 마진", "%"],
-  debtRatio: ["부채비율", "%"],
-  cashConversion: ["FCF 전환율", "%"],
-  cash: ["현금 보유", "억 원"],
-};
-
+/** 모델이 부탁할 수 있는 조회 기능의 설명서. 실제 조회는 runTool이 한다 */
 const TOOLS = [
   {
     name: "get_market",
     description: `시장 지표의 흐름을 조회한다. 지표: ${Object.entries(MARKET)
-      .map(([id, [name]]) => `${id}=${name}`)
+      .map(([id, { name, description }]) => `${id}=${name} (${description})`)
       .join(", ")}`,
     parametersJsonSchema: {
       type: "object",
@@ -81,6 +52,7 @@ const TOOLS = [
   },
 ];
 
+/** 모델에게 주는 지시문 */
 function systemPrompt() {
   const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" });
   return `너는 투자 초보자가 시장, 섹터, 종목 데이터를 스스로 해석하도록 돕는다. 오늘은 ${today}이다.
@@ -99,8 +71,8 @@ async function runTool({ name, args = {} }: FunctionCall): Promise<string> {
   if (name === "get_market") {
     const { series, percentiles, trends } = await getMarketData(Number(args.years));
     const lines = (args.ids as string[]).flatMap((id) => {
-      const [title, unit] = MARKET[id];
-      const texts = [sampleText(title, series[id], 2, unit)];
+      const { name: title, description, unit, digits } = MARKET[id as keyof typeof MARKET];
+      const texts = [sampleText(`${title} - ${description}`, series[id], digits, unit)];
       if (percentiles[id]) {
         const { percentile, since } = percentiles[id];
         texts.push(`${title}의 현재 위치: ${since} 이후 기록 중 ${percentile}%가 지금보다 낮았다 (0%면 가장 낮고 100%면 가장 높다)`);
@@ -140,11 +112,10 @@ async function runTool({ name, args = {} }: FunctionCall): Promise<string> {
     if (!financials) {
       lines.push("재무 지표: 이 서비스에 없음");
     }
-    for (const [key, points] of Object.entries(financials?.series ?? {})) {
-      const [title, unit] = FINANCIALS[key];
-      const size = key === "cash" ? 1e8 : 1;
+    for (const [id, points] of Object.entries(financials?.series ?? {})) {
+      const { name: title, unit, digits } = financials!.labels[id];
       if (points.length > 0) {
-        lines.push(sampleText(title, points.map(([date, value]) => [date, value / size]), 1, unit));
+        lines.push(sampleText(title, points, digits, unit));
       }
     }
     return lines.join("\n");
@@ -152,6 +123,7 @@ async function runTool({ name, args = {} }: FunctionCall): Promise<string> {
   throw new Error("없는 도구입니다");
 }
 
+/** 도구를 실행한 결과나 오류를 Gemini 형식으로 바꾼다 */
 async function answerCall(call: FunctionCall): Promise<Part> {
   let response: Record<string, unknown>;
   try {
@@ -163,6 +135,7 @@ async function answerCall(call: FunctionCall): Promise<Part> {
   return { functionResponse: { id: call.id, name: call.name, response } };
 }
 
+/** 대화의 메시지와 참조를 Gemini 형식으로 바꾼다 */
 function toContent({ role, text, references }: Message): Content {
   const parts = references.map((reference) => ({ text: `[참조: ${reference.label}]\n${reference.content}` }));
   return { role, parts: [...parts, { text }] };

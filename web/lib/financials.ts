@@ -1,3 +1,9 @@
+/**
+ * description:    DART 재무제표로 한국 종목의 재무 지표 계산
+ * author:         siheon jung
+ * created date:   2026-12-31
+ */
+
 import { query } from "./db";
 import type { Point } from "./market";
 
@@ -16,6 +22,17 @@ const ITEMS = {
   cash: [["BS"], "CashAndCashEquivalents", ["현금및현금성자산"]],
   investment: [["CF"], "PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities", ["유형자산의취득"]],
 } as const satisfies Record<string, [string[], string, string[]]>;
+
+/** 재무 지표의 이름, 설명, 단위, 소수점 자릿수. 화면과 에이전트가 함께 쓴다 */
+const LABELS: Record<string, { name: string; description: string; unit: string; digits: number }> = {
+  growth: { name: "매출 성장률", description: "작년보다 얼마나 더 팔았나", unit: "%", digits: 1 },
+  grossMargin: { name: "매출총이익률", description: "만드는 비용을 빼고 남는 비율", unit: "%", digits: 1 },
+  operatingMargin: { name: "영업이익률", description: "월급, 광고비 등까지 빼고 본업으로 남는 비율", unit: "%", digits: 1 },
+  cashMargin: { name: "FCF 마진", description: "설비에 쓴 돈까지 빼고 현금으로 남는 비율", unit: "%", digits: 1 },
+  debtRatio: { name: "부채비율", description: "자기 돈 대비 갚아야 할 돈, 통상 200%를 넘으면 높은 편", unit: "%", digits: 1 },
+  cashConversion: { name: "FCF 전환율", description: "순이익 100원 중 현금으로 남은 비율", unit: "%", digits: 1 },
+  cash: { name: "현금 보유", description: "당장 쓸 수 있는 현금", unit: "억 원", digits: 0 },
+};
 
 /** DART에서 한 해의 사업보고서 재무제표 조회 (CFS: 연결, OFS: 자회사가 없는 회사의 개별) */
 async function getReport(companyNumber: string, year: number, scope = "CFS"): Promise<Row[]> {
@@ -50,7 +67,7 @@ function find(rows: Row[], item: keyof typeof ITEMS) {
   return { now: Number(found?.thstrm_amount), before: Number(found?.frmtrm_amount) };
 }
 
-/** 한국 종목의 최근 10년 재무 지표. 비율은 %, 현금은 원. 회사 번호가 없으면 null */
+/** 한국 종목의 최근 10년 재무 지표. 회사 번호가 없으면 null */
 export async function getFinancials(stockId: string) {
   const [company] = await query<{ company_number: string }>(
     "select company_number from company_numbers where stock_id = $1",
@@ -119,5 +136,14 @@ export async function getFinancials(stockId: string) {
       add("debtRatio", (find(rows, "liabilities").now / latestEquity) * 100);
     }
   });
-  return { series, latest, insolvent: latestEquity < 0 };
+
+  // 현금은 회사 크기에 맞는 단위로 바꾼다
+  const labels = { ...LABELS };
+  let cashSize = 1e8;
+  if ((series.cash.at(-1)?.[1] ?? 0) >= 1e12) {
+    cashSize = 1e12;
+    labels.cash = { ...LABELS.cash, unit: "조 원", digits: 1 };
+  }
+  series.cash = series.cash.map(([date, value]) => [date, value / cashSize]);
+  return { series, labels, latest, insolvent: latestEquity < 0 };
 }

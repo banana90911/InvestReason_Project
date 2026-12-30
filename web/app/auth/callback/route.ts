@@ -1,3 +1,9 @@
+/**
+ * description:    구글 로그인을 마치고 돌아오는 주소
+ * author:         siheon jung
+ * created date:   2026-12-31
+ */
+
 import { type NextRequest, NextResponse } from "next/server";
 import { getAuth } from "@/lib/auth";
 

@@ -1,3 +1,9 @@
+/**
+ * description:    선 그래프
+ * author:         siheon jung
+ * created date:   2026-12-31
+ */
+
 "use client";
 
 import { type KeyboardEvent, type PointerEvent, useEffect, useRef, useState } from "react";
@@ -92,6 +98,7 @@ export default function LineChart({ label, series, digits, unit, baseline }: Pro
   const dateTicks = [0, 1, 2, 3].map((i) => startTime + ((endTime - startTime) * i) / 3);
   const longRange = endTime - startTime > 20 * 365 * 86400000;
 
+  /** 가로축에 쓸 날짜. 20년이 넘으면 연도만 쓴다 */
   function dateLabel(time: number) {
     const text = new Date(time).toISOString();
     if (longRange) {
@@ -100,18 +107,21 @@ export default function LineChart({ label, series, digits, unit, baseline }: Pro
     return text.slice(0, 7).replace("-", ".");
   }
 
+  /** 점들을 잇는 선의 경로 */
   function path(points: Point[]) {
     return points
       .map((point, i) => `${i === 0 ? "M" : "L"}${x(Date.parse(point[0])).toFixed(1)},${y(point[1]).toFixed(1)}`)
       .join("");
   }
 
+  /** 마우스에서 가장 가까운 날짜를 선택한다 */
   function onPointerMove(event: PointerEvent<SVGSVGElement>) {
     const position = event.clientX - event.currentTarget.getBoundingClientRect().left;
     const time = startTime + ((position - LEFT) / plotWidth) * (endTime - startTime);
     setSelected(nearest(main, time));
   }
 
+  /** 좌우 화살표 키로 선택한 날짜를 옮긴다 */
   function onKeyDown(event: KeyboardEvent) {
     const moves: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1 };
     const move = moves[event.key];

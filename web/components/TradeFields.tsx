@@ -1,3 +1,9 @@
+/**
+ * description:    거래의 매수, 매도 입력 칸
+ * author:         siheon jung
+ * created date:   2026-12-31
+ */
+
 import type { Trade } from "@/lib/journal";
 
 /** 매수 입력 칸. trade가 있으면 그 값을 채워 수정에 쓴다. */

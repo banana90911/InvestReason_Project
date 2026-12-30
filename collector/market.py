@@ -1,13 +1,12 @@
 """
 description:    시장 지표와 섹터 가격을 수집해 DB에 저장
 author:         siheon jung
-created date:   2026-12-28
+created date:   2026-12-31
 """
 
-"""
-python collector/market.py --full   첫 수집: 최근 11년치
-python collector/market.py          매일: 일별은 최근 30일, 주별·월별은 최근 1년
-"""
+# python collector/market.py --full   첫 수집: 최근 11년치
+# python collector/market.py          매일: 일별은 최근 30일, 주별·월별은 최근 1년
+
 
 import argparse
 import os

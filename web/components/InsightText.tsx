@@ -1,3 +1,9 @@
+/**
+ * description:    사실과 해석 문장
+ * author:         siheon jung
+ * created date:   2026-12-31
+ */
+
 import type { ReactNode } from "react";
 import type { Insight } from "@/lib/insights";
 

@@ -1,3 +1,9 @@
+/**
+ * description:    Next.js 설정
+ * author:         siheon jung
+ * created date:   2026-12-31
+ */
+
 import { existsSync } from "node:fs";
 import path from "node:path";
 import type { NextConfig } from "next";
