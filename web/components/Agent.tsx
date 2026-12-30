@@ -105,7 +105,7 @@ export default function Agent({ hidden, references, setReferences }: Props) {
             </div>
           ) : (
             <p key={i} className={message.text ? undefined : "comment"}>
-              {message.text || "# 데이터를 확인하는 중입니다."}
+              {message.text || "# 데이터를 확인하는 중입니다..."}
             </p>
           ),
         )}
