@@ -1,4 +1,5 @@
 import { format, type Insight } from "@/lib/insights";
+import { sampleText } from "@/lib/reference";
 import InsightText from "./InsightText";
 import LineChart, { type ChartSeries } from "./LineChart";
 
@@ -31,7 +32,9 @@ export default function ChartCard({ name, description, series, digits, unit, bas
         </p>
       </header>
 
-      <LineChart label={name} series={series} digits={digits} unit={unit} baseline={baseline} />
+      <div data-ref="그래프" data-content={series.map((item) => sampleText(item.name, item.points, digits, unit)).join("\n")}>
+        <LineChart label={name} series={series} digits={digits} unit={unit} baseline={baseline} />
+      </div>
 
       <InsightText insight={insight} />
 

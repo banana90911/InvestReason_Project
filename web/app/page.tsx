@@ -34,7 +34,7 @@ const FEAR = {
 function Section({ number, title, children }: { number: number; title: string; children: ReactNode }) {
   return (
     <section>
-      <h2>
+      <h2 data-ref="섹션">
         <span className="number">{number}</span> {title}
       </h2>
       <div className="cards">{children}</div>

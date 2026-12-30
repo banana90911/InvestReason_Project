@@ -2,7 +2,7 @@
 
 [데이터 수집](./3_data_collection.md) 항목을 저장하는 구조. DB는 Supabase(PostgreSQL). 
 
-범위 : 시장, 섹터, 종목 페이지.
+범위 : 시장, 섹터, 종목, 기록 페이지.
 
 ## 1. 테이블
 
@@ -47,6 +47,44 @@
 | 미국 | SEC `files/company_tickers.json` |
 
 여기에 없는 종목(ETF, 우선주 등)은 재무제표가 없으므로 검색 결과에서 뺀다.
+
+### 1.4. principles (투자 행동원칙)
+
+사용자 한 명의 행동원칙이 한 행. 자유롭게 쓰는 글 하나이다.
+
+| 컬럼 | 타입 | 설명 | 예시 |
+| --- | --- | --- | --- |
+| `user_id` | uuid, PK | 사용자 번호 (Supabase 로그인이 발급) | |
+| `content` | text | 행동원칙 | 20% 떨어져도 근거가 그대로면 팔지 않는다 |
+
+### 1.5. trades (거래)
+
+매수 한 번이 한 행. 팔면 행을 지우지 않고 매도일과 매도가를 채운다.
+
+| 컬럼 | 타입 | 필수 | 설명 | 예시 |
+| --- | --- | --- | --- | --- |
+| `id` | bigint, PK | 자동 | 거래 번호 | `1` |
+| `user_id` | uuid | O | 사용자 번호 | |
+| `price_code` | text | O | 현재가를 조회할 네이버 증권 코드 | `005930`, `AAPL.O` |
+| `stock_name` | text | O | 종목 이름 | 삼성전자 |
+| `buy_date` | date | O | 산 날짜 | `2026-12-30` |
+| `buy_price` | numeric | O | 한 주를 산 가격 (한국 원, 미국 달러) | `180400` |
+| `reason` | text | O | 투자 근거 | 반도체 수요가 늘 것이다 |
+| `target_price` | numeric | | 팔 계획인 가격 | `250000` |
+| `target_date` | date | | 팔 계획인 날짜 | `2028-12-31` |
+| `sell_date` | date | | 실제로 판 날짜. 비어 있으면 보유 중 | |
+| `sell_price` | numeric | | 실제로 판 가격 | |
+
+- `sell_date`와 `sell_price`는 함께 채운다. `sell_date`는 `buy_date`보다 빠를 수 없다.
+- 가격은 0보다 커야 한다.
+- 행 삭제는 잘못 입력했을 때만 사용한다.
+
+### 1.6. 접근 권한
+
+| 테이블 | 읽기 | 쓰기 |
+| --- | --- | --- |
+| `indicators`, `indicator_values`, `company_numbers` | 누구나 | 수집 배치만 |
+| `principles`, `trades` | 로그인한 본인 행만 | 로그인한 본인 행만 |
 
 ## 2. indicators에 넣을 지표
 

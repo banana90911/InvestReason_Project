@@ -110,10 +110,38 @@ function toValuation(finance: Finance, infos: Info[]): Valuation {
   };
 }
 
+/** 한국 종목코드만 숫자로 시작한다 */
+function isKorean(priceCode: string) {
+  return /^\d/.test(priceCode);
+}
+
+/** 가격의 단위와 소수점 자릿수 */
+export function currency(priceCode: string) {
+  if (isKorean(priceCode)) {
+    return { unit: "원", digits: 0 };
+  }
+  return { unit: "달러", digits: 2 };
+}
+
+function getBasic(priceCode: string) {
+  const code = encodeURIComponent(priceCode);
+  return get(isKorean(priceCode) ? `${KOREA}/stock/${code}/basic` : `${WORLD}/stock/${code}/basic`);
+}
+
+/** 현재가. 조회하지 못하면 null */
+export async function getPrice(priceCode: string): Promise<number | null> {
+  try {
+    const basic = await getBasic(priceCode);
+    return Number(basic.closePrice.replaceAll(",", ""));
+  } catch {
+    return null;
+  }
+}
+
 /** 종목 상세: 현재가, 시가총액, 최근 10년 주가, 주가 수준 */
 export async function getStock(priceCode: string) {
   const code = encodeURIComponent(priceCode);
-  const korean = /^\d/.test(priceCode); // 한국 종목코드만 숫자로 시작한다
+  const korean = isKorean(priceCode);
   const day = (date: Date) => date.toISOString().slice(0, 10).replaceAll("-", "") + "0000";
   const today = new Date();
   const start = new Date();
@@ -121,7 +149,7 @@ export async function getStock(priceCode: string) {
   const chartUrl = `${WORLD}/chart/${korean ? "domestic" : "foreign"}/item/${code}/day`;
 
   const [basic, totals, chart, annual] = await Promise.all([
-    get(korean ? `${KOREA}/stock/${code}/basic` : `${WORLD}/stock/${code}/basic`),
+    getBasic(priceCode),
     korean ? get(`${KOREA}/stock/${code}/integration`) : null,
     get(`${chartUrl}?startDateTime=${day(start)}&endDateTime=${day(today)}`),
     korean ? get(`${KOREA}/stock/${code}/finance/annual`) : null, // 미국은 값이 정확하지 않아 쓰지 않는다
@@ -137,8 +165,7 @@ export async function getStock(priceCode: string) {
     id: basic.symbolCode ?? basic.itemCode,
     name: basic.stockName,
     market: basic.stockExchangeName,
-    unit: korean ? "원" : "달러",
-    digits: korean ? 0 : 2,
+    ...currency(priceCode),
     price: basic.closePrice,
     change: Number(basic.fluctuationsRatio),
     marketCap: korean ? `${marketCap}원` : marketCap.replace("USD", "달러"),

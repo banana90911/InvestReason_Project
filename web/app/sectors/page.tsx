@@ -21,7 +21,7 @@ export default async function SectorsPage({ searchParams }: { searchParams: Prom
   return (
     <>
       <div className="page-head">
-        <h1>섹터</h1>
+        <h1 data-subject={`${country.name} 섹터`}>섹터</h1>
         <nav className="ranges" aria-label="나라">
           {COUNTRIES.map((item) => (
             <Link key={item.id} href={`/sectors?country=${item.id}`} aria-current={item === country ? "true" : undefined}>
@@ -32,18 +32,20 @@ export default async function SectorsPage({ searchParams }: { searchParams: Prom
       </div>
 
       <section>
-        <h2>
+        <h2 data-ref="섹션">
           <span className="number">1</span> 섹터 기간별 수익률
         </h2>
         <article className="card">
           <p className="comment"># 기간별 수익률, 배당 제외, 3개월 순 · {recent[0].date}</p>
-          <ReturnTable returns={returns} marketName={country.market} />
+          <div data-ref="표">
+            <ReturnTable returns={returns} marketName={country.market} />
+          </div>
           <InsightText insight={leadershipInsight(returns)} />
         </article>
       </section>
 
       <section>
-        <h2>
+        <h2 data-ref="섹션">
           <span className="number">2</span> 시장 대비 성과
         </h2>
         {recent.map((sector) => (

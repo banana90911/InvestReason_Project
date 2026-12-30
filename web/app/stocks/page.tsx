@@ -1,6 +1,6 @@
-import Link from "next/link";
 import SearchForm from "@/components/SearchForm";
 import StockDetail from "@/components/StockDetail";
+import StockList from "@/components/StockList";
 import { getIndustries, getIndustryStocks, searchStocks, type Stock } from "@/lib/stocks";
 
 type Params = { country?: string; industry?: string; q?: string; stock?: string };
@@ -29,22 +29,7 @@ export default async function StocksPage({ searchParams }: { searchParams: Promi
       <SearchForm country={country} industry={industry?.id ?? ""} text={text} industries={industries} />
 
       {stocks.length > 0 && (
-        <ul className="results">
-          {stocks.map((stock) => (
-            <li key={stock.priceCode}>
-              <Link
-                href={{ query: { country, industry: industry?.id ?? "", q: text, stock: stock.priceCode } }}
-                scroll={false}
-                aria-current={stock.priceCode === selected ? "true" : undefined}
-              >
-                <span className="name">{stock.name}</span>
-                <span className="comment">
-                  {stock.id} · {stock.market}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <StockList stocks={stocks} selected={selected} params={{ country, industry: industry?.id ?? "", q: text }} />
       )}
       {stocks.length === 0 && (industry || text) && (
         <p className="comment"># 검색 결과가 없습니다. 다른 이름이나 종목코드로 검색해 보세요.</p>

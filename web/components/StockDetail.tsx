@@ -11,12 +11,14 @@ export default async function StockDetail({ priceCode }: { priceCode: string }) 
   return (
     <>
       <section>
-        <h2>{stock.name}</h2>
+        <h2 data-subject={`${stock.name} (${stock.id})`} data-ref="섹션">
+          {stock.name}
+        </h2>
         <article className="card stock-info">
           <p className="comment">
             # {stock.id} · {stock.market}
           </p>
-          <dl>
+          <dl className="facts" data-ref="현재가">
             <dt>현재가</dt>
             <dd>
               <span className="number">{stock.price}</span>

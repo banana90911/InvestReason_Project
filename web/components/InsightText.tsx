@@ -20,9 +20,9 @@ export default function InsightText({ insight }: { insight: Insight }) {
   return (
     <dl className="insight">
       <dt>사실</dt>
-      <dd>{colored(insight.fact)}</dd>
+      <dd data-ref="사실">{colored(insight.fact)}</dd>
       <dt className="meaning">해석</dt>
-      <dd>{colored(insight.meaning)}</dd>
+      <dd data-ref="해석">{colored(insight.meaning)}</dd>
     </dl>
   );
 }

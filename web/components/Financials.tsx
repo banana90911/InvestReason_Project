@@ -124,7 +124,7 @@ export default async function Financials({ stockId }: { stockId: string }) {
     const cards = section.cards.filter((card) => card.points.length > 2 && card.points.at(-1)![0] === latest);
     return (
       <section key={section.title}>
-        <h2>{section.title}</h2>
+        <h2 data-ref="섹션">{section.title}</h2>
         {cards.length === 0 && <p className="comment"># 이 회사의 재무제표에는 계산에 필요한 항목이 없습니다.</p>}
         {section.cards === health && insolvent && (
           <p className="comment"># 갚아야 할 돈이 가진 재산보다 많아(완전자본잠식) 부채비율을 계산할 수 없습니다.</p>

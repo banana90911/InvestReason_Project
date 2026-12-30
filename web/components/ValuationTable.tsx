@@ -35,31 +35,33 @@ export default function ValuationTable({ valuation }: { valuation: Valuation }) 
 
   return (
     <section>
-      <h2>주가 수준</h2>
+      <h2 data-ref="섹션">주가 수준</h2>
       <article className="card">
         <p className="comment"># PER: 주가가 1년 이익의 몇 배인가 · PBR: 주가가 회사 순자산의 몇 배인가</p>
-        <table className="returns">
-          <thead>
-            <tr>
-              <th scope="col">지표</th>
-              {valuation.columns.map((column) => (
-                <th key={column} scope="col">
-                  {column}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row.name}>
-                <th scope="row">{row.name}</th>
-                {row.values.map((value, i) => (
-                  <td key={valuation.columns[i]}>{cell(value)}</td>
+        <div data-ref="표">
+          <table className="returns">
+            <thead>
+              <tr>
+                <th scope="col">지표</th>
+                {valuation.columns.map((column) => (
+                  <th key={column} scope="col">
+                    {column}
+                  </th>
                 ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={row.name}>
+                  <th scope="row">{row.name}</th>
+                  {row.values.map((value, i) => (
+                    <td key={valuation.columns[i]}>{cell(value)}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
         {rows.map((row) => (
           <InsightText key={row.name} insight={valuationInsight(row.name, row.values, row.texts)} />
         ))}
