@@ -6,8 +6,9 @@
 
 import { ApiError, type Content, type FunctionCall, type GenerateContentConfig, GoogleGenAI, type Part, ThinkingLevel } from "@google/genai";
 import { getFinancials } from "./financials";
+import { getFredData, isFred } from "./fred";
 import { signed } from "./insights";
-import { getMarketData, MARKET } from "./market";
+import { getMarketData, MARKET, type Percentile } from "./market";
 import { type Message, sampleText } from "./reference";
 import { getSectorData } from "./sectors";
 import { getStock, searchStocks } from "./stocks";
@@ -66,24 +67,42 @@ function systemPrompt() {
 - 모든 문장을 "~합니다" 같은 한국어 존댓말로 쓰고, 마크다운 기호(*, #, 표) 없이 쓴다. 음수는 "영하"가 아니라 "-"나 "순매도"처럼 쓴다. 문단은 빈 줄로 나눈다.`;
 }
 
+/** 시장 지표를 글로 바꾼다. FRED 지표는 그때그때 조회하고, 하나가 실패해도 나머지는 돌려준다. */
+async function getMarketText(ids: string[], years: number) {
+  const { series, percentiles, trends } = await getMarketData(years);
+  const texts = ids.map(async (id) => {
+    const { name, description, unit, digits } = MARKET[id as keyof typeof MARKET];
+    let points = series[id];
+    let position: Percentile | undefined = percentiles[id];
+    if (isFred(id)) {
+      try {
+        const data = await getFredData(id, years);
+        points = data.points;
+        position = data.percentile;
+      } catch (error) {
+        console.error(error);
+        return `${name}: 지금 데이터를 조회하지 못했다`;
+      }
+    }
+    const lines = [sampleText(`${name} - ${description}`, points, digits, unit)];
+    if (position) {
+      lines.push(
+        `${name}의 현재 위치: ${position.since} 이후 기록 중 ${position.percentile}%가 지금보다 낮았다 (0%면 가장 낮고 100%면 가장 높다)`,
+      );
+    }
+    if (trends[id]) {
+      const { drawdown, aboveMa200 } = trends[id];
+      lines.push(`${name}: 최근 1년 최고 종가 대비 ${drawdown}%, 200일 평균선보다 ${aboveMa200 ? "위" : "아래"}`);
+    }
+    return lines.join("\n");
+  });
+  return (await Promise.all(texts)).join("\n");
+}
+
 /** 모델이 요청한 데이터를 조회한다. 모델이 숫자를 헷갈리지 않게 이름과 단위를 붙인 글로 돌려준다. */
 async function runTool({ name, args = {} }: FunctionCall): Promise<string> {
   if (name === "get_market") {
-    const { series, percentiles, trends } = await getMarketData(Number(args.years));
-    const lines = (args.ids as string[]).flatMap((id) => {
-      const { name: title, description, unit, digits } = MARKET[id as keyof typeof MARKET];
-      const texts = [sampleText(`${title} - ${description}`, series[id], digits, unit)];
-      if (percentiles[id]) {
-        const { percentile, since } = percentiles[id];
-        texts.push(`${title}의 현재 위치: ${since} 이후 기록 중 ${percentile}%가 지금보다 낮았다 (0%면 가장 낮고 100%면 가장 높다)`);
-      }
-      if (trends[id]) {
-        const { drawdown, aboveMa200 } = trends[id];
-        texts.push(`${title}: 최근 1년 최고 종가 대비 ${drawdown}%, 200일 평균선보다 ${aboveMa200 ? "위" : "아래"}`);
-      }
-      return texts;
-    });
-    return lines.join("\n");
+    return getMarketText(args.ids as string[], Number(args.years));
   }
   if (name === "get_sectors") {
     const { returns } = await getSectorData(String(args.country));

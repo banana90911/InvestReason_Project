@@ -127,6 +127,10 @@ export default function AboutPage() {
             <dd>네이버 증권, 금융위원회(공공데이터포털)</dd>
             <dt>경제지표</dt>
             <dd>FRED(미국 세인트루이스 연방준비은행), 한국은행 ECOS</dd>
+            <dt>VIX</dt>
+            <dd>Cboe (FRED에서 조회)</dd>
+            <dt>하이일드</dt>
+            <dd>ICE BofA (FRED에서 조회)</dd>
             <dt>CAPE</dt>
             <dd>Robert Shiller</dd>
             <dt>재무제표</dt>
@@ -144,6 +148,9 @@ export default function AboutPage() {
         <article className="card">
           <p>
             오류 제보와 문의: <a href="mailto:siheonjung9091@gmail.com">siheonjung9091@gmail.com</a>
+          </p>
+          <p>
+            <Link href="/terms">이용약관</Link> · <Link href="/privacy">개인정보 처리방침</Link>
           </p>
         </article>
       </section>

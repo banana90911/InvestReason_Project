@@ -12,14 +12,14 @@
 
 | 컬럼 | 타입 | 설명 | 예시 |
 | --- | --- | --- | --- |
-| `id` | text, PK | 지표 ID | `us_vix` |
-| `name` | text | 화면 표시 이름 | VIX |
-| `country` | text | `US`, `KR` | `US` |
+| `id` | text, PK | 지표 ID | `kr_vkospi` |
+| `name` | text | 화면 표시 이름 | VKOSPI |
+| `country` | text | `US`, `KR` | `KR` |
 | `category` | text | `market` 시장, `sector` 섹터 | `market` |
 | `unit` | text | 저장 단위 | `pt` |
 | `frequency` | text | `D` 일, `W` 주, `M` 월 | `D` |
-| `source` | text | 수집 소스 | `FRED` |
-| `source_code` | text | 소스에서 쓰는 식별자 | `VIXCLS` |
+| `source` | text | 수집 소스 | `공공데이터포털` |
+| `source_code` | text | 소스에서 쓰는 식별자 | `코스피 200 변동성지수` |
 
 ### 1.2. indicator_values (지표 값)
 
@@ -27,9 +27,9 @@
 
 | 컬럼 | 타입 | 설명 | 예시 |
 | --- | --- | --- | --- |
-| `indicator_id` | text, PK, FK | `indicators.id` | `us_vix` |
-| `date` | date, PK | 값의 기준일 | `2026-12-23` |
-| `value` | numeric | 저장 단위로 변환한 값 | `15.68` |
+| `indicator_id` | text, PK, FK | `indicators.id` | `kr_vkospi` |
+| `date` | date, PK | 값의 기준일 | `2026-12-29` |
+| `value` | numeric | 저장 단위로 변환한 값 | `42.02` |
 | `updated_at` | timestamptz | 마지막으로 저장한 시각 | |
 
 ### 1.3. company_numbers (회사 번호)
@@ -96,17 +96,9 @@
 | `us_nasdaq` | 나스닥 | pt | D | 네이버 증권 | `.IXIC` | DATA-001 |
 | `us_spy` | SPY (시총가중) | 달러 | D | 네이버 증권 | `SPY` | DATA-002 |
 | `us_rsp` | RSP (동일가중) | 달러 | D | 네이버 증권 | `RSP` | DATA-002 |
-| `us_policy_rate` | 기준금리 | % | D | FRED | `DFF` | DATA-004 |
-| `us_treasury_2y` | 국채 2년 | % | D | FRED | `DGS2` | DATA-004 |
-| `us_real_10y` | 10년 실질금리 | % | D | FRED | `DFII10` | DATA-005 |
-| `us_fed_assets` | 연준 총자산 | 십억 달러 | W | FRED | `WALCL` | DATA-006 |
-| `us_tga` | 재무부 계좌(TGA) | 십억 달러 | W | FRED | `WTREGEN` | DATA-006 |
-| `us_reverse_repo` | 역레포 | 십억 달러 | D | FRED | `RRPONTSYD` | DATA-006 |
-| `us_vix` | VIX | pt | D | FRED | `VIXCLS` | DATA-007 |
-| `us_high_yield_spread` | 하이일드 스프레드 | %p | D | FRED | `BAMLH0A0HYM2` | DATA-008 |
-| `us_yield_curve` | 장단기 금리차 (10년 − 2년) | %p | D | FRED | `T10Y2Y` | DATA-009 |
-| `us_core_cpi` | 근원 CPI | 지수 | M | FRED | `CPILFESL` | DATA-010 |
 | `us_cape` | CAPE | 배 | M | Shiller | `CAPE` | DATA-011 |
+
+금리, 유동성, VIX, 하이일드 스프레드, 근원 CPI(DATA-004~010)는 FRED 약관에 따라 저장하지 않고, 시장 페이지와 에이전트가 그때마다 FRED에서 조회한다.
 
 ### 2.2. 시장: 한국 (`market`)
 

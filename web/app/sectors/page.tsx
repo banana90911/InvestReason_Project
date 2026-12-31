@@ -46,7 +46,7 @@ export default async function SectorsPage({ searchParams }: { searchParams: Prom
           <div data-ref="표">
             <ReturnTable returns={returns} marketName={country.market} />
           </div>
-          <InsightText insight={leadershipInsight(returns)} />
+          <InsightText insight={leadershipInsight(returns)} date={recent[0].date} />
         </article>
       </section>
 

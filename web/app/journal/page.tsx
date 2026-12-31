@@ -5,6 +5,7 @@
  */
 
 import Form from "next/form";
+import Link from "next/link";
 import RecordForm from "@/components/RecordForm";
 import StockList from "@/components/StockList";
 import TradeCard from "@/components/TradeCard";
@@ -29,6 +30,9 @@ export default async function JournalPage({ searchParams }: { searchParams: Prom
         <form action={signIn}>
           <button className="button">Google로 계속하기</button>
         </form>
+        <p className="comment">
+          # 계속하면 <Link href="/terms">이용약관</Link>과 <Link href="/privacy">개인정보 처리방침</Link>에 동의하는 것입니다.
+        </p>
         {error && <p role="alert">로그인하지 못했습니다. 다시 시도해 주세요.</p>}
       </div>
     );

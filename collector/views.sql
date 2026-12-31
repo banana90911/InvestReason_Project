@@ -46,14 +46,12 @@ where rsp.indicator_id = 'us_rsp';
 
 
 -- 금리 차이(%p): 같은 날짜의 두 금리를 뺀 값
---   us_rate_expectation  미국 국채 2년 - 기준금리 (음수면 인하 기대)
 --   kr_rate_expectation  국고채 3년 - 기준금리 (음수면 인하 기대)
 --   kr_credit_spread     회사채 AA- 3년 - 국고채 3년 (크면 신용 불안)
 --   kr_yield_curve       국고채 10년 - 3년 (음수면 장단기 금리 역전)
 create or replace view rate_spreads with (security_invoker = true) as
 with pairs (spread_id, minuend, subtrahend) as (
   values
-    ('us_rate_expectation', 'us_treasury_2y', 'us_policy_rate'),
     ('kr_rate_expectation', 'kr_treasury_3y', 'kr_policy_rate'),
     ('kr_credit_spread', 'kr_corp_aa_3y', 'kr_treasury_3y'),
     ('kr_yield_curve', 'kr_treasury_10y', 'kr_treasury_3y')
@@ -67,24 +65,6 @@ join indicator_values a on a.indicator_id = pairs.minuend
 join indicator_values b on b.indicator_id = pairs.subtrahend and b.date = a.date;
 
 
--- 순유동성(십억 달러) = 연준 총자산 - 재무부 계좌 - 역레포
--- 연준 총자산이 나오는 주 1회 기준. 역레포는 그날 값이 없으면 직전 값을 쓴다.
-create or replace view net_liquidity with (security_invoker = true) as
-select
-  assets.date,
-  assets.value - tga.value - repo.value as value
-from indicator_values assets
-join indicator_values tga on tga.date = assets.date and tga.indicator_id = 'us_tga'
-cross join lateral (
-  select value
-  from indicator_values
-  where indicator_id = 'us_reverse_repo' and date <= assets.date
-  order by date desc
-  limit 1
-) repo
-where assets.indicator_id = 'us_fed_assets';
-
-
 -- 근원물가 상승률(%): 1년 전 같은 달과 비교. 비교할 달의 값이 없으면 행이 없다.
 create or replace view core_inflation with (security_invoker = true) as
 select
@@ -95,7 +75,7 @@ from indicator_values now
 join indicator_values before
   on before.indicator_id = now.indicator_id
   and before.date = now.date - interval '1 year'
-where now.indicator_id in ('us_core_cpi', 'kr_core_cpi');
+where now.indicator_id = 'kr_core_cpi';
 
 
 -- 과거 대비 위치: 최신 값보다 낮았던 날의 비율(%). 90이면 과거의 90%보다 높다는 뜻
@@ -104,7 +84,7 @@ create or replace view percentiles with (security_invoker = true) as
 with series as (
   select indicator_id, date, value
   from indicator_values
-  where indicator_id in ('us_vix', 'kr_vkospi', 'us_high_yield_spread', 'us_cape')
+  where indicator_id in ('kr_vkospi', 'us_cape')
   union all
   select spread_id, date, value
   from rate_spreads
@@ -209,6 +189,6 @@ from calculated;
 
 -- 비로그인(anon), 로그인(authenticated) 사용자에게 모든 뷰의 읽기 권한 주기
 grant select on
-  index_trend, equal_weight_ratio, rate_spreads, net_liquidity, core_inflation, percentiles,
+  index_trend, equal_weight_ratio, rate_spreads, core_inflation, percentiles,
   foreign_net_20d, sector_strength, sector_returns
 to anon, authenticated;

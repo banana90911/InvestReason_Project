@@ -115,18 +115,39 @@ summary {
 }
 
 .toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
   margin-left: auto;
-  padding: 4px 12px;
-  color: var(--function);
-  white-space: nowrap;
+  padding: 0 8px;
+  color: var(--muted);
   background: none;
-  border: 1px solid var(--border);
+  border: 0;
   border-radius: 6px;
 }
 
-.toggle:hover,
-.toggle[aria-expanded="true"] {
+.toggle:hover {
+  color: var(--text);
   background: var(--background);
+}
+
+.toggle[aria-expanded="true"] {
+  color: var(--name);
+}
+
+.toggle svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+
+.toggle path {
+  transition: fill 0.15s;
+}
+
+.toggle[aria-expanded="true"] path {
+  fill: currentColor;
 }
 
 .content {
@@ -142,10 +163,11 @@ summary {
 
 /* 에이전트 */
 .agent {
+  --agent-width: 380px;
   display: flex;
   flex-direction: column;
   gap: 12px;
-  width: 380px;
+  width: var(--agent-width);
   min-height: 0;
   padding: 16px;
   background: var(--surface);
@@ -156,15 +178,32 @@ summary {
   display: none;
 }
 
-.agent h2 {
-  color: var(--function);
-  font-size: 13px;
+/* 버튼으로 여닫을 때 창이 오른쪽에서 밀려 들어오고 나가며, 본문의 너비도 함께 바뀐다 */
+@media (prefers-reduced-motion: no-preference) {
+  .animated {
+    overflow: hidden;
+  }
+
+  .animated .agent {
+    transition:
+      margin-right 0.22s ease-out,
+      display 0.22s allow-discrete;
+  }
+
+  .animated .agent[hidden] {
+    margin-right: calc(-1 * var(--agent-width));
+  }
+
+  @starting-style {
+    .animated .agent:not([hidden]) {
+      margin-right: calc(-1 * var(--agent-width));
+    }
+  }
 }
 
 .agent header {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
 }
 
 .messages {
@@ -332,6 +371,11 @@ section h2 {
   border-radius: 8px;
 }
 
+/* 데이터를 기다리는 카드. 채워져도 아래 내용이 밀리지 않게 자리를 잡아 둔다 */
+.waiting {
+  min-height: 390px;
+}
+
 .card header {
   display: flex;
   flex-wrap: wrap;
@@ -473,6 +517,28 @@ td {
 td {
   color: var(--number);
   text-align: right;
+}
+
+/* 개인정보 처리방침 표 */
+.plain th,
+.plain td {
+  padding: 6px 16px 6px 0;
+  text-align: left;
+  vertical-align: top;
+}
+
+.plain th {
+  color: var(--muted);
+  overflow-wrap: normal;
+  word-break: keep-all;
+}
+
+.plain td {
+  color: var(--text);
+}
+
+.plain tbody tr {
+  border-top: 1px solid var(--border);
 }
 
 /* 섹터 수익률 표, 주가 수준 표 */
@@ -742,8 +808,8 @@ td {
 
   .agent {
     position: fixed;
-    inset: 48px 0 0;
-    width: auto;
+    inset: 48px 0 0 auto;
+    --agent-width: 100vw;
   }
 }
 

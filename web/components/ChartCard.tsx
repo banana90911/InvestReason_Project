@@ -42,7 +42,7 @@ export default function ChartCard({ name, description, series, digits, unit, bas
         <LineChart label={name} series={series} digits={digits} unit={unit} baseline={baseline} />
       </div>
 
-      <InsightText insight={insight} />
+      <InsightText insight={insight} date={date} />
 
       <details>
         <summary>최근 값 보기</summary>

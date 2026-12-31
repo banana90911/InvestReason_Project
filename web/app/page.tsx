@@ -7,6 +7,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import ChartCard from "@/components/ChartCard";
+import FredCard from "@/components/FredCard";
 import {
   breadthInsight,
   capeInsight,
@@ -81,13 +82,17 @@ export default async function MarketPage({ searchParams }: { searchParams: Promi
       </Section>
 
       <Section number={2} title="금리">
-        <ChartCard
-          {...MARKET.us_treasury_2y}
-          series={[
-            { name: "국채 2년", points: series.us_treasury_2y },
-            { name: "기준금리", points: series.us_policy_rate },
-          ]}
-          insight={rateExpectationInsight(series.us_rate_expectation, "국채 2년")}
+        <FredCard
+          id="us_treasury_2y"
+          needs={["us_policy_rate", "us_rate_expectation"]}
+          years={years}
+          content={(treasury, policy, expectation) => ({
+            series: [
+              { name: "국채 2년", points: treasury.points },
+              { name: "기준금리", points: policy.points },
+            ],
+            insight: rateExpectationInsight(expectation.points, "국채 2년"),
+          })}
         />
         <ChartCard
           {...MARKET.kr_treasury_3y}
@@ -97,10 +102,13 @@ export default async function MarketPage({ searchParams }: { searchParams: Promi
           ]}
           insight={rateExpectationInsight(series.kr_rate_expectation, "국고채 3년")}
         />
-        <ChartCard
-          {...MARKET.us_real_10y}
-          series={[{ name: "10년 실질금리", points: series.us_real_10y }]}
-          insight={longRateInsight(series.us_real_10y)}
+        <FredCard
+          id="us_real_10y"
+          years={years}
+          content={({ points }) => ({
+            series: [{ name: "10년 실질금리", points }],
+            insight: longRateInsight(points),
+          })}
         />
         <ChartCard
           {...MARKET.kr_treasury_10y}
@@ -110,28 +118,38 @@ export default async function MarketPage({ searchParams }: { searchParams: Promi
       </Section>
 
       <Section number={3} title="유동성">
-        <ChartCard
-          {...MARKET.us_net_liquidity}
-          series={[{ name: "순유동성", points: series.us_net_liquidity }]}
-          insight={liquidityInsight(series.us_net_liquidity)}
+        <FredCard
+          id="us_net_liquidity"
+          years={years}
+          content={({ points }) => ({
+            series: [{ name: "순유동성", points }],
+            insight: liquidityInsight(points),
+          })}
         />
       </Section>
 
       <Section number={4} title="공포와 신용">
-        <ChartCard
-          {...MARKET.us_vix}
-          series={[{ name: "VIX", points: series.us_vix }]}
-          insight={fearInsight(percentiles.us_vix)}
+        <FredCard
+          id="us_vix"
+          years={years}
+          content={({ points, percentile }) => ({
+            series: [{ name: "VIX", points }],
+            insight: fearInsight(percentile!),
+          })}
         />
         <ChartCard
           {...MARKET.kr_vkospi}
           series={[{ name: "VKOSPI", points: series.kr_vkospi }]}
           insight={fearInsight(percentiles.kr_vkospi)}
         />
-        <ChartCard
-          {...MARKET.us_high_yield_spread}
-          series={[{ name: "하이일드 스프레드", points: series.us_high_yield_spread }]}
-          insight={creditInsight(percentiles.us_high_yield_spread, percentiles.us_vix)}
+        <FredCard
+          id="us_high_yield_spread"
+          needs={["us_vix"]}
+          years={years}
+          content={(credit, vix) => ({
+            series: [{ name: "하이일드 스프레드", points: credit.points }],
+            insight: creditInsight(credit.percentile!, vix.percentile!),
+          })}
         />
         <ChartCard
           {...MARKET.kr_credit_spread}
@@ -141,11 +159,14 @@ export default async function MarketPage({ searchParams }: { searchParams: Promi
       </Section>
 
       <Section number={5} title="경기와 물가">
-        <ChartCard
-          {...MARKET.us_yield_curve}
-          series={[{ name: "10년 − 2년", points: series.us_yield_curve }]}
+        <FredCard
+          id="us_yield_curve"
+          years={years}
           baseline={0}
-          insight={yieldCurveInsight(series.us_yield_curve, "2년")}
+          content={({ points }) => ({
+            series: [{ name: "10년 − 2년", points }],
+            insight: yieldCurveInsight(points, "2년"),
+          })}
         />
         <ChartCard
           {...MARKET.kr_yield_curve}
@@ -153,10 +174,13 @@ export default async function MarketPage({ searchParams }: { searchParams: Promi
           baseline={0}
           insight={yieldCurveInsight(series.kr_yield_curve, "3년")}
         />
-        <ChartCard
-          {...MARKET.us_core_inflation}
-          series={[{ name: "근원물가 상승률", points: series.us_core_inflation }]}
-          insight={inflationInsight(series.us_core_inflation)}
+        <FredCard
+          id="us_core_inflation"
+          years={years}
+          content={({ points }) => ({
+            series: [{ name: "근원물가 상승률", points }],
+            insight: inflationInsight(points),
+          })}
         />
         <ChartCard
           {...MARKET.kr_core_inflation}

@@ -25,29 +25,6 @@ RETENTION_YEARS = 11  # 보관 기간: 화면에 보여줄 10년 + 전년 대비
 KEEP_FOREVER = "us_cape"  # 오래돼도 지우지 않는 지표
 
 
-def fetch_fred(code, frequency, start):
-    """
-    FRED에서 미국 경제지표 받기
-    """
-    data = get(
-        "https://api.stlouisfed.org/fred/series/observations",
-        series_id=code,
-        api_key=os.environ["FRED_API_KEY"],
-        file_type="json",
-        observation_start=start.isoformat(),
-    ).json()
-
-    rows = []
-    for item in data["observations"]:
-        if item["value"] == ".":  # 휴장일은 값이 "."으로 온다
-            continue
-        value = number(item["value"])
-        if code in ["WALCL", "WTREGEN"]:
-            value = value / 1000
-        rows.append((date.fromisoformat(item["date"]), value))
-    return rows
-
-
 def fetch_ecos(code, frequency, start):
     """
     ECOS에서 한국 경제지표 받기 (code는 "통계표/항목")
@@ -167,7 +144,6 @@ def fetch_shiller(code, frequency, start):
 
 # 소스 이름별로 사용할 함수
 FETCH = {
-    "FRED": fetch_fred,
     "ECOS": fetch_ecos,
     "네이버 증권": fetch_naver,
     "공공데이터포털": fetch_data_go_kr,

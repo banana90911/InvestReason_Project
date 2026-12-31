@@ -11,7 +11,7 @@ import { US_INDUSTRIES } from "./us-industries";
 const KOREA = "https://m.stock.naver.com/api";
 const WORLD = "https://api.stock.naver.com";
 
-export type Country = "US" | "KR";
+type Country = "US" | "KR";
 
 /** 검색 결과의 종목 하나. priceCode는 네이버에서 주가를 조회할 때 쓰는 코드 */
 export type Stock = { id: string; name: string; country: Country; market: string; priceCode: string };

@@ -86,9 +86,8 @@ export default function Agent({ hidden, references, setReferences }: Props) {
   }
 
   return (
-    <aside id="agent" className="agent" hidden={hidden}>
+    <aside id="agent" className="agent" aria-label="Agent" hidden={hidden}>
       <header>
-        <h2>Agent</h2>
         <button type="button" className="button" onClick={reset}>
           새 대화
         </button>
