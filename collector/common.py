@@ -51,9 +51,10 @@ def get(url, **params):
     """
     인터넷 요청 (실패하면 최대 3번까지 시도)
     """
+    timeout = (5, 30)  # 연결은 5초, 응답은 30초까지 기다린다
     for attempt in range(3):
         try:
-            res = requests.get(url, params=params, headers={"User-Agent": "Mozilla/5.0"}, timeout=30)
+            res = requests.get(url, params=params, headers={"User-Agent": "Mozilla/5.0"}, timeout=timeout)
             res.raise_for_status()
             return res
         except requests.RequestException:

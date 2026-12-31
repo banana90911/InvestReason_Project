@@ -18,6 +18,7 @@ jobs:
     timeout-minutes: 15
     env:
       TZ: Asia/Seoul
+      PYTHONUNBUFFERED: "1" # 진행 상황을 바로 기록에 남긴다
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
       ECOS_API_KEY: ${{ secrets.ECOS_API_KEY }}
       FSC_API_KEY: ${{ secrets.FSC_API_KEY }}
