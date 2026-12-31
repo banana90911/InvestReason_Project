@@ -4,6 +4,9 @@ author:         siheon jung
 created date:   2026-12-31
 */
 
+-- Supabase가 새 테이블에 자동으로 주는 권한 끄기. 필요한 권한만 아래에서 직접 준다.
+alter default privileges in schema public revoke all on tables from anon, authenticated;
+
 -- 지표 목록: 지표 하나가 한 행
 create table indicators (
   id          text primary key,
