@@ -4,10 +4,11 @@
  * created date:   2026-12-31
  */
 
-import { type ComponentProps, Suspense } from "react";
+import { type ComponentProps, type ReactNode, Suspense } from "react";
 import { type FredData, type FredId, getFredData } from "@/lib/fred";
 import { MARKET } from "@/lib/market";
 import ChartCard from "./ChartCard";
+import { Failed, Loading } from "./Status";
 
 type Props = {
   id: FredId & keyof typeof MARKET;
@@ -19,7 +20,7 @@ type Props = {
 };
 
 /** 그래프 대신 안내 문구를 보여주는 카드 */
-function EmptyCard({ id, text }: { id: Props["id"]; text: string }) {
+function EmptyCard({ id, children }: { id: Props["id"]; children: ReactNode }) {
   const { name, description } = MARKET[id];
   return (
     <article className="card waiting">
@@ -27,9 +28,7 @@ function EmptyCard({ id, text }: { id: Props["id"]; text: string }) {
         <h3>{name}</h3>
         <p className="comment"># {description}</p>
       </header>
-      <p className="comment" role="status">
-        # {text}
-      </p>
+      {children}
     </article>
   );
 }
@@ -41,7 +40,11 @@ async function LoadedCard({ id, needs = [], years, baseline, content }: Props) {
     data = await Promise.all([id, ...needs].map((item) => getFredData(item, years)));
   } catch (error) {
     console.error(error);
-    return <EmptyCard id={id} text="데이터를 가져오지 못했습니다. 잠시 후 다시 시도해 주세요." />;
+    return (
+      <EmptyCard id={id}>
+        <Failed />
+      </EmptyCard>
+    );
   }
   return <ChartCard {...MARKET[id]} baseline={baseline} {...content(...data)} />;
 }
@@ -49,7 +52,14 @@ async function LoadedCard({ id, needs = [], years, baseline, content }: Props) {
 /** FRED 지표 카드 */
 export default function FredCard(props: Props) {
   return (
-    <Suspense key={props.years} fallback={<EmptyCard id={props.id} text="불러오는 중..." />}>
+    <Suspense
+      key={props.years}
+      fallback={
+        <EmptyCard id={props.id}>
+          <Loading />
+        </EmptyCard>
+      }
+    >
       <LoadedCard {...props} />
     </Suspense>
   );

@@ -4,15 +4,23 @@
  * created date:   2026-12-31
  */
 
+import { Suspense } from "react";
 import { signed, stockInsight } from "@/lib/insights";
 import { getStock } from "@/lib/stocks";
 import ChartCard from "./ChartCard";
 import Financials from "./Financials";
+import { Failed, Loading } from "./Status";
 import ValuationTable from "./ValuationTable";
 
 /** 종목 상세 정보 */
 export default async function StockDetail({ priceCode }: { priceCode: string }) {
-  const stock = await getStock(priceCode);
+  let stock: Awaited<ReturnType<typeof getStock>>;
+  try {
+    stock = await getStock(priceCode);
+  } catch (error) {
+    console.error(error);
+    return <Failed />;
+  }
 
   return (
     <>
@@ -45,7 +53,9 @@ export default async function StockDetail({ priceCode }: { priceCode: string }) 
           />
         )}
       </section>
-      <Financials stockId={stock.id} />
+      <Suspense fallback={<Loading />}>
+        <Financials stockId={stock.id} />
+      </Suspense>
       {stock.valuation && <ValuationTable valuation={stock.valuation} />}
     </>
   );

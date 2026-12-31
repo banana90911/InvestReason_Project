@@ -11,6 +11,9 @@ import { US_INDUSTRIES } from "./us-industries";
 const KOREA = "https://m.stock.naver.com/api";
 const WORLD = "https://api.stock.naver.com";
 
+/** 검색 결과를 10분 동안 기억한다. 결과에서 종목을 누를 때 다시 조회하지 않게 한다 */
+const REMEMBER = { next: { revalidate: 600 } };
+
 type Country = "US" | "KR";
 
 /** 검색 결과의 종목 하나. priceCode는 네이버에서 주가를 조회할 때 쓰는 코드 */
@@ -49,7 +52,7 @@ export async function getIndustries(): Promise<Industry[]> {
 
 /** 이름, 초성, 종목코드로 검색 */
 export async function searchStocks(text: string): Promise<Stock[]> {
-  const data = await get(`https://ac.stock.naver.com/ac?target=stock&q=${encodeURIComponent(text)}`);
+  const data = await get(`https://ac.stock.naver.com/ac?target=stock&q=${encodeURIComponent(text)}`, REMEMBER);
   const stocks: Stock[] = [];
   for (const item of data.items) {
     const stock = { id: item.code, name: item.name, market: item.typeCode, priceCode: item.reutersCode };
@@ -69,10 +72,10 @@ export async function getIndustryStocks({ id, country }: Industry): Promise<Stoc
   if (country === "KR") {
     url = `${KOREA}/stocks/industry/${code}?pageSize=100`;
   }
-  const first = await get(`${url}&page=1`);
+  const first = await get(`${url}&page=1`, REMEMBER);
   const others = [];
   for (let page = 2; page <= Math.ceil(first.totalCount / 100); page += 1) {
-    others.push(get(`${url}&page=${page}`));
+    others.push(get(`${url}&page=${page}`, REMEMBER));
   }
   const pages = [first, ...(await Promise.all(others))];
 

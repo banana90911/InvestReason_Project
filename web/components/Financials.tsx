@@ -7,6 +7,7 @@
 import { getFinancials } from "@/lib/financials";
 import { yearlyInsight } from "@/lib/insights";
 import ChartCard from "./ChartCard";
+import { Failed } from "./Status";
 
 const SECTIONS = [
   { title: "성장성과 수익성", ids: ["growth", "grossMargin", "operatingMargin", "cashMargin"] },
@@ -15,7 +16,13 @@ const SECTIONS = [
 
 /** 종목의 재무 지표: 성장성과 수익성, 재무 건전성 */
 export default async function Financials({ stockId }: { stockId: string }) {
-  const data = await getFinancials(stockId);
+  let data: Awaited<ReturnType<typeof getFinancials>>;
+  try {
+    data = await getFinancials(stockId);
+  } catch (error) {
+    console.error(error);
+    return <Failed />;
+  }
   if (!data) {
     return <p className="comment"># 미국 종목의 재무 지표는 준비 중입니다.</p>;
   }
