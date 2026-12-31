@@ -1,0 +1,37 @@
+# description:    매일 아침 시세와 지표를 수집해 Supabase에 저장
+# author:         siheon jung
+# created date:   2026-12-31
+
+name: 매일 데이터 수집
+
+on:
+  schedule:
+    - cron: "37 22 * * *" # 한국 시간 오전 7시 37분 (미국 장이 끝난 뒤)
+  workflow_dispatch: # GitHub 화면에서 직접 실행할 수도 있다
+
+permissions:
+  contents: read
+
+jobs:
+  collect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      TZ: Asia/Seoul
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      ECOS_API_KEY: ${{ secrets.ECOS_API_KEY }}
+      FSC_API_KEY: ${{ secrets.FSC_API_KEY }}
+      DART_API_KEY: ${{ secrets.DART_API_KEY }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.9"
+          cache: pip
+          cache-dependency-path: collector/requirements.txt
+      - run: pip install -r collector/requirements.txt
+      - name: 시세와 지표
+        run: python collector/market.py
+      - name: 회사 번호
+        if: ${{ !cancelled() }} # 위에서 실패한 지표가 있어도 실행한다
+        run: python collector/company_numbers.py
